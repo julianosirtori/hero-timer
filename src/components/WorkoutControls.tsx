@@ -38,7 +38,7 @@ export function WorkoutControls({
           icon="add"
           label={labels.markRound}
           disabled={status === 'paused'}
-          style={isLandscape ? styles.button : undefined}
+          style={isLandscape ? styles.button : styles.fullWidthButton}
           onPress={props.onMarkRound}
         />
       ) : null}
@@ -71,12 +71,7 @@ function StatusActions({ status, canFinish, canSave, ...handlers }: StatusAction
             onPress={handlers.onPause}
           />
           {canFinish ? (
-            <Button
-              icon="flag"
-              label={labels.finish}
-              style={styles.button}
-              onPress={handlers.onFinish}
-            />
+            <Button label={labels.finish} style={styles.button} onPress={handlers.onFinish} />
           ) : null}
         </>
       );
@@ -109,12 +104,7 @@ function StatusActions({ status, canFinish, canSave, ...handlers }: StatusAction
             onPress={handlers.onRestart}
           />
           {canSave ? (
-            <Button
-              icon="checkmark"
-              label={labels.save}
-              style={styles.button}
-              onPress={handlers.onSave}
-            />
+            <Button label={labels.save} style={styles.button} onPress={handlers.onSave} />
           ) : (
             <Button label={strings.common.close} style={styles.button} onPress={handlers.onClose} />
           )}
@@ -129,4 +119,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 12 },
   landscapeActions: { flex: 2 },
   button: { flex: 1, minHeight: 64 },
+  fullWidthButton: { minHeight: 64 },
 });

@@ -27,17 +27,17 @@ export function formatScore(score: ResultScore, scoreType: ScoreType): string {
 }
 
 export function formatTimerConfig(config: TimerConfig): string {
-  const { modes, cappedForTime, emomMinutes, everyInterval } = strings.timer;
+  const { modes, cappedForTime, emomMinutes, everyInterval, workAndRest } = strings.timer;
   switch (config.mode) {
     case 'forTime':
-      return config.timeCap ? cappedForTime(formatDuration(config.timeCap)) : modes.forTime.label;
+      return config.timeCap ? cappedForTime(formatDuration(config.timeCap)) : modes.forTime;
     case 'amrap':
-      return `${modes.amrap.label} ${formatDuration(config.duration)}`;
+      return `${modes.amrap} ${formatDuration(config.duration)}`;
     case 'emom':
       return config.interval === 60
         ? emomMinutes(config.rounds)
         : everyInterval(formatDuration(config.interval), config.rounds);
     case 'interval':
-      return `${config.rounds}x ${formatDuration(config.work)} / ${formatDuration(config.rest)}`;
+      return workAndRest(config.rounds, formatDuration(config.work), formatDuration(config.rest));
   }
 }

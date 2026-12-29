@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ClockDigits } from '@/components/ClockDigits';
@@ -17,7 +17,7 @@ const MAX_CLOCK_FONT_SIZE = 150;
 
 const modeOptions = TIMER_MODES.map((mode) => ({
   value: mode,
-  label: strings.timer.modes[mode].label,
+  label: strings.timer.modes[mode],
 }));
 
 export default function TimerScreen() {
@@ -39,7 +39,6 @@ export default function TimerScreen() {
           maxFontSize={Math.min(MAX_CLOCK_FONT_SIZE, height * 0.25)}
           color={colors.text}
         />
-        <Text style={styles.description}>{strings.timer.modes[selectedMode].description}</Text>
       </View>
       <TimerConfigForm config={config} onChange={saveTimerConfig} />
       <Button label={strings.timer.open} icon="play" onPress={openTimer} />
@@ -48,6 +47,5 @@ export default function TimerScreen() {
 }
 
 const styles = StyleSheet.create({
-  preview: { alignItems: 'center', gap: 4 },
-  description: { color: colors.textMuted, fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  preview: { alignItems: 'center' },
 });

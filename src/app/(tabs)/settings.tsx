@@ -46,52 +46,48 @@ export default function SettingsScreen() {
     <TabScrollView>
       <ScreenTitle>{strings.tabs.settings}</ScreenTitle>
 
-      <SectionTitle>{labels.loads}</SectionTitle>
-      <SegmentedControl
-        options={unitOptions}
-        value={settings.weightUnit}
-        onChange={(weightUnit) => updateSettings({ weightUnit })}
-      />
-
-      <SectionTitle>{labels.timer}</SectionTitle>
-      <View style={styles.card}>
-        <Stepper
-          label={labels.countdown}
-          value={settings.countdownSeconds}
-          step={5}
-          min={0}
-          max={60}
-          formatValue={(seconds) =>
-            seconds === 0 ? strings.common.off : strings.common.seconds(seconds)
-          }
-          onChange={(countdownSeconds) => updateSettings({ countdownSeconds })}
-        />
-        <SwitchRow
-          label={labels.sound}
-          value={settings.soundEnabled}
-          onChange={(soundEnabled) => updateSettings({ soundEnabled })}
-        />
-        <SwitchRow
-          label={labels.haptics}
-          value={settings.hapticsEnabled}
-          onChange={(hapticsEnabled) => updateSettings({ hapticsEnabled })}
+      <View style={styles.section}>
+        <SectionTitle>{labels.loads}</SectionTitle>
+        <SegmentedControl
+          options={unitOptions}
+          value={settings.weightUnit}
+          onChange={(weightUnit) => updateSettings({ weightUnit })}
         />
       </View>
 
-      <SectionTitle>{labels.backup}</SectionTitle>
-      <Text style={styles.description}>{labels.backupDescription}</Text>
-      <Button
-        variant="secondary"
-        icon="share-outline"
-        label={labels.exportResults}
-        onPress={handleExport}
-      />
-      <Button
-        variant="secondary"
-        icon="download-outline"
-        label={labels.importBackup}
-        onPress={handleImport}
-      />
+      <View style={styles.section}>
+        <SectionTitle>{labels.timer}</SectionTitle>
+        <View style={styles.card}>
+          <Stepper
+            label={labels.countdown}
+            value={settings.countdownSeconds}
+            step={5}
+            min={0}
+            max={60}
+            formatValue={(seconds) =>
+              seconds === 0 ? strings.common.off : strings.common.seconds(seconds)
+            }
+            onChange={(countdownSeconds) => updateSettings({ countdownSeconds })}
+          />
+          <SwitchRow
+            label={labels.sound}
+            value={settings.soundEnabled}
+            onChange={(soundEnabled) => updateSettings({ soundEnabled })}
+          />
+          <SwitchRow
+            label={labels.haptics}
+            value={settings.hapticsEnabled}
+            onChange={(hapticsEnabled) => updateSettings({ hapticsEnabled })}
+          />
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <SectionTitle>{labels.backup}</SectionTitle>
+        <Text style={styles.description}>{labels.backupDescription}</Text>
+        <Button variant="secondary" label={labels.exportBackup} onPress={handleExport} />
+        <Button variant="secondary" label={labels.importBackup} onPress={handleImport} />
+      </View>
     </TabScrollView>
   );
 }
@@ -118,6 +114,7 @@ function SwitchRow({ label, value, onChange }: SwitchRowProps) {
 }
 
 const styles = StyleSheet.create({
+  section: { gap: 12, marginBottom: 12 },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,

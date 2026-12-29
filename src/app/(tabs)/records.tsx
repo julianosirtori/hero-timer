@@ -6,7 +6,6 @@ import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { HeroListItem } from '@/components/HeroListItem';
 import { ScreenTitle } from '@/components/ScreenTitle';
-import { SectionTitle } from '@/components/SectionTitle';
 import { TabScrollView } from '@/components/TabScrollView';
 import { colors, fonts } from '@/constants/theme';
 import { findHero, HEROES, type Hero } from '@/data/heroes';
@@ -33,27 +32,20 @@ const openHero = (id: string) => router.push({ pathname: '/hero/[id]', params: {
 export default function RecordsScreen() {
   const results = useAppState((state) => state.results);
   const heroRecords = useMemo(() => getHeroRecords(results), [results]);
-  const completedPercentage = (heroRecords.length / HEROES.length) * 100;
 
   return (
     <TabScrollView>
       <ScreenTitle>{strings.tabs.records}</ScreenTitle>
-      <View style={styles.progress}>
-        <Text style={styles.completedCount}>
-          {heroRecords.length}
-          <Text style={styles.totalCount}>{strings.records.completed(HEROES.length)}</Text>
-        </Text>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${completedPercentage}%` }]} />
-        </View>
-      </View>
       {heroRecords.length === 0 ? (
         <EmptyState title={strings.records.emptyTitle} message={strings.records.emptyMessage}>
-          <Button label={strings.records.browse} onPress={() => router.navigate('/heroes')} />
+          <Button label={strings.heroes.browse} onPress={() => router.navigate('/heroes')} />
         </EmptyState>
       ) : (
         <View>
-          <SectionTitle>{strings.records.recent}</SectionTitle>
+          <Text style={styles.completedCount}>
+            {heroRecords.length}
+            <Text style={styles.totalCount}>{strings.records.completed(HEROES.length)}</Text>
+          </Text>
           {heroRecords.map(({ hero, record }) => (
             <HeroListItem
               key={hero.id}
@@ -71,9 +63,6 @@ export default function RecordsScreen() {
 }
 
 const styles = StyleSheet.create({
-  progress: { gap: 10 },
-  completedCount: { color: colors.accent, fontFamily: fonts.bold, fontSize: 64 },
+  completedCount: { color: colors.text, fontFamily: fonts.bold, fontSize: 64 },
   totalCount: { color: colors.text, fontFamily: fonts.semiBold, fontSize: 24 },
-  progressTrack: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.raised },
-  progressFill: { height: 8, backgroundColor: colors.accent },
 });
