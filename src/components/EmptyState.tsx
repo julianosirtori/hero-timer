@@ -3,13 +3,13 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/constants/theme';
 
-type EmptyStateProps = PropsWithChildren<{ title: string; message: string }>;
+type EmptyStateProps = PropsWithChildren<{ title: string; message?: string }>;
 
 export function EmptyState({ title, message, children }: EmptyStateProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
-      <Text style={styles.message}>{message}</Text>
+      {message ? <Text style={styles.message}>{message}</Text> : null}
       {children}
     </View>
   );

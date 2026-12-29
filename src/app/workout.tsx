@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { BackHandler, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/Button';
 import { ClockDigits } from '@/components/ClockDigits';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
@@ -37,7 +38,13 @@ export default function WorkoutScreen() {
     () => hero?.timerConfig ?? parseTimerConfig(params.config),
     [hero, params.config],
   );
-  if (!config) return <EmptyState title={labels.notFoundTitle} message={labels.notFoundMessage} />;
+  if (!config) {
+    return (
+      <EmptyState title={labels.notFoundTitle}>
+        <Button label={labels.chooseTimer} onPress={() => router.navigate('/')} />
+      </EmptyState>
+    );
+  }
   return <WorkoutTimer config={config} hero={hero} />;
 }
 
@@ -125,7 +132,7 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
       <View style={[styles.body, isLandscape && styles.landscapeBody]}>
         <View style={[styles.clock, (isLandscape || !showMovements) && styles.expandedClock]}>
           <Text accessibilityLiveRegion="polite" style={[styles.phase, { color: foreground }]}>
-            {getPhaseLabel(status, timerState)}
+            {getPhaseLabel(status, timerState, config)}
           </Text>
           <ClockDigits
             value={getClockValue(status, timerState, config)}
@@ -192,11 +199,13 @@ function getPhaseColors(status: TimerStatus, { phase }: TimerState) {
   return { background: colors.background, foreground: colors.white };
 }
 
-function getPhaseLabel(status: TimerStatus, { phase }: TimerState): string {
-  if (status === 'idle') return labels.ready;
+function getPhaseLabel(status: TimerStatus, { phase }: TimerState, config: TimerConfig): string {
+  // A blank line keeps the clock still when the label appears.
+  if (status === 'idle') return ' ';
   if (status === 'paused') return labels.paused;
   if (status === 'finished') return labels.finalTime;
   if (phase === 'countdown') return labels.prepare;
+  if (config.mode !== 'interval') return ' ';
   return phase === 'rest' ? labels.rest : labels.work;
 }
 
@@ -230,7 +239,8 @@ function getRoundMarksLabel(roundMarks: number[], targetRounds: number | null): 
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center' },
+  // Lines the close icon up with the content edge, past the padding of its touch area.
+  header: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 },
   headerSpacer: { width: 44 },
   title: { flex: 1, textAlign: 'center', fontFamily: fonts.semiBold, fontSize: 24 },
   body: { flex: 1 },
@@ -241,6 +251,6 @@ const styles = StyleSheet.create({
   rounds: { fontFamily: fonts.semiBold, fontSize: 24, textAlign: 'center' },
   movements: { flex: 1 },
   movementsContent: { gap: 6, paddingVertical: 8 },
-  format: { color: colors.accent, fontFamily: fonts.semiBold, fontSize: 21 },
+  format: { color: colors.textMuted, fontFamily: fonts.semiBold, fontSize: 21 },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginVertical: 14 },
 });

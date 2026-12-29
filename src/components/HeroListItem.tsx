@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -31,6 +32,7 @@ export const HeroListItem = memo(function HeroListItem({
         </Text>
       </View>
       {score ? <Text style={styles.score}>{score}</Text> : null}
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
     </Pressable>
   );
 });
@@ -41,12 +43,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     minHeight: 68,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   pressed: { opacity: 0.6 },
   texts: { flex: 1 },
   name: { color: colors.text, fontFamily: fonts.semiBold, fontSize: 23 },
   description: { color: colors.textMuted, fontSize: 15 },
-  score: { color: colors.accent, fontFamily: fonts.bold, fontSize: 26 },
+  score: { color: colors.text, fontFamily: fonts.bold, fontSize: 26 },
 });

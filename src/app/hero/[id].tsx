@@ -22,7 +22,9 @@ export default function HeroScreen() {
   const hero = findHero(id);
   if (!hero) {
     return (
-      <EmptyState title={strings.heroes.notFoundTitle} message={strings.heroes.notFoundMessage} />
+      <EmptyState title={strings.heroes.notFoundTitle}>
+        <Button label={strings.heroes.browse} onPress={() => router.navigate('/heroes')} />
+      </EmptyState>
     );
   }
   return <HeroDetails hero={hero} isNewRecord={newRecord === 'true'} />;
@@ -75,27 +77,24 @@ function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }
           {hero.hasLoads ? <Text style={styles.hint}>{strings.heroes.loadsHint}</Text> : null}
         </View>
 
-        <View>
-          <SectionTitle>{strings.heroes.history}</SectionTitle>
-          {heroResults.length === 0 ? (
-            <Text style={styles.hint}>{strings.heroes.noHistory}</Text>
-          ) : null}
-          {heroResults.map((result) => (
-            <ResultRow
-              key={result.id}
-              result={result}
-              score={formatScore(result, hero.scoreType)}
-              isRecord={result.id === record?.id}
-              onPress={() => openResultForm(result.id)}
-            />
-          ))}
-        </View>
+        {heroResults.length > 0 ? (
+          <View>
+            <SectionTitle>{strings.heroes.history}</SectionTitle>
+            {heroResults.map((result) => (
+              <ResultRow
+                key={result.id}
+                result={result}
+                score={formatScore(result, hero.scoreType)}
+                onPress={() => openResultForm(result.id)}
+              />
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <Button
           variant="secondary"
-          icon="create-outline"
           label={strings.heroes.log}
           style={styles.footerButton}
           onPress={() => openResultForm()}
@@ -127,9 +126,9 @@ function RecordCard({ hero, record, isNewRecord }: RecordCardProps) {
   );
 }
 
-type ResultRowProps = { result: Result; score: string; isRecord: boolean; onPress: () => void };
+type ResultRowProps = { result: Result; score: string; onPress: () => void };
 
-function ResultRow({ result, score, isRecord, onPress }: ResultRowProps) {
+function ResultRow({ result, score, onPress }: ResultRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -143,15 +142,8 @@ function ResultRow({ result, score, isRecord, onPress }: ResultRowProps) {
         </Text>
         {result.notes ? <Text style={styles.hint}>{result.notes}</Text> : null}
       </View>
-      {isRecord ? (
-        <Ionicons
-          name="trophy"
-          size={18}
-          color={colors.accent}
-          accessibilityLabel={strings.heroes.record}
-        />
-      ) : null}
-      <Text style={[styles.resultScore, isRecord && styles.recordHighlight]}>{score}</Text>
+      <Text style={styles.resultScore}>{score}</Text>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -160,7 +152,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { ...centeredContent, gap: 20, paddingHorizontal: SCREEN_PADDING, paddingBottom: 24 },
   name: { color: colors.text, fontFamily: fonts.bold, fontSize: 52, lineHeight: 60 },
-  format: { color: colors.accent, fontFamily: fonts.semiBold, fontSize: 22 },
+  format: { color: colors.textMuted, fontFamily: fonts.semiBold, fontSize: 22 },
   workout: { gap: 12 },
   hint: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },
   recordCard: { backgroundColor: colors.accent, borderRadius: 16, padding: 16 },
@@ -173,14 +165,11 @@ const styles = StyleSheet.create({
     gap: 10,
     minHeight: 60,
     paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   pressed: { opacity: 0.6 },
   resultDetails: { flex: 1 },
   resultDate: { color: colors.text, fontSize: 16 },
   resultScore: { color: colors.text, fontFamily: fonts.bold, fontSize: 26 },
-  recordHighlight: { color: colors.accent },
   footer: {
     ...centeredContent,
     flexDirection: 'row',

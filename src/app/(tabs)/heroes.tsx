@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/EmptyState';
@@ -9,7 +9,7 @@ import { IconButton } from '@/components/IconButton';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { SearchField } from '@/components/SearchField';
 import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
-import { centeredContent, colors, SCREEN_PADDING } from '@/constants/theme';
+import { centeredContent, SCREEN_PADDING } from '@/constants/theme';
 import { getFormatLabel, HEROES, searchHeroes, type Hero } from '@/data/heroes';
 import { formatScore } from '@/domain/format';
 import { findRecord, groupByHero } from '@/domain/results';
@@ -33,7 +33,8 @@ export default function HeroesScreen() {
   const results = useAppState((state) => state.results);
   const favoriteIds = useAppState((state) => state.favoriteIds);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<HeroFilter>('all');
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const filter = filterOptions.find(({ value }) => value === params.filter)?.value ?? 'all';
 
   const resultsByHero = useMemo(() => groupByHero(results), [results]);
 
@@ -79,8 +80,11 @@ export default function HeroesScreen() {
           {strings.tabs.heroes}
         </ScreenTitle>
         <SearchField value={query} onChange={setQuery} />
-        <SegmentedControl options={filterOptions} value={filter} onChange={setFilter} />
-        <Text style={styles.count}>{strings.heroes.count(visibleHeroes.length)}</Text>
+        <SegmentedControl
+          options={filterOptions}
+          value={filter}
+          onChange={(value) => router.setParams({ filter: value })}
+        />
       </View>
       <FlatList
         data={visibleHeroes}
@@ -107,6 +111,5 @@ export default function HeroesScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { ...centeredContent, paddingHorizontal: SCREEN_PADDING, gap: 12 },
-  count: { color: colors.textMuted, fontSize: 14 },
   list: { ...centeredContent, paddingHorizontal: SCREEN_PADDING, paddingBottom: 24 },
 });

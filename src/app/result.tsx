@@ -16,7 +16,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ScoreFields } from '@/components/ScoreFields';
 import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
 import { centeredContent, colors, fonts, SCREEN_PADDING } from '@/constants/theme';
-import { findHero, getFormatLabel, type Hero } from '@/data/heroes';
+import { findHero, type Hero } from '@/data/heroes';
 import { maskDisplayDate } from '@/domain/dates';
 import { createFormValues, validateResultForm, type ResultFormValues } from '@/domain/resultForm';
 import { findRecord, type Result, type ResultScore } from '@/domain/results';
@@ -46,7 +46,9 @@ export default function ResultScreen() {
   const hero = findHero(heroId);
   if (!hero) {
     return (
-      <EmptyState title={strings.heroes.notFoundTitle} message={strings.heroes.notFoundMessage} />
+      <EmptyState title={strings.heroes.notFoundTitle}>
+        <Button label={strings.heroes.browse} onPress={() => router.navigate('/heroes')} />
+      </EmptyState>
     );
   }
   const measuredScore = { time: parseAmount(time), rounds: parseAmount(rounds) };
@@ -125,10 +127,7 @@ function ResultForm({ hero, resultId, measuredScore }: ResultFormProps) {
           },
         ]}
       >
-        <View>
-          <Text style={styles.heroName}>{hero.name}</Text>
-          <Text style={styles.format}>{getFormatLabel(hero)}</Text>
-        </View>
+        <Text style={styles.heroName}>{hero.name}</Text>
 
         <ScoreFields scoreType={hero.scoreType} values={values} onChange={updateValues} />
         <SegmentedControl
@@ -155,8 +154,6 @@ function ResultForm({ hero, resultId, measuredScore }: ResultFormProps) {
             accessibilityLabel={labels.notes}
             multiline
             onChangeText={(notes) => updateValues({ notes })}
-            placeholder={labels.notesPlaceholder}
-            placeholderTextColor={colors.textMuted}
             style={[styles.input, styles.notesInput]}
             value={values.notes}
           />
@@ -184,7 +181,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { ...centeredContent, gap: 22 },
   heroName: { color: colors.text, fontFamily: fonts.bold, fontSize: 40 },
-  format: { color: colors.textMuted, fontSize: 16 },
   field: { gap: 8 },
   label: { color: colors.text, fontSize: 16 },
   input: {

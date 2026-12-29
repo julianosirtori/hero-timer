@@ -3,17 +3,11 @@ import type { TimerMode } from '@/domain/timer';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-const timerModes: Record<TimerMode, { label: string; description: string }> = {
-  forTime: {
-    label: 'For Time',
-    description: 'O relógio sobe até você terminar ou bater o limite.',
-  },
-  amrap: {
-    label: 'AMRAP',
-    description: 'O relógio desce. Faça o máximo de rounds que conseguir.',
-  },
-  emom: { label: 'EMOM', description: 'Um sinal marca o começo de cada intervalo.' },
-  interval: { label: 'Tabata', description: 'Trabalho e descanso se alternam a cada round.' },
+const timerModes: Record<TimerMode, string> = {
+  forTime: 'For Time',
+  amrap: 'AMRAP',
+  emom: 'EMOM',
+  interval: 'Tabata',
 };
 
 const missingScore: Record<ScoreType, string> = {
@@ -39,7 +33,7 @@ export const strings = {
   },
   tabs: {
     home: 'Início',
-    timer: 'Timer',
+    timer: 'Cronômetro',
     heroes: 'Heroes',
     records: 'Recordes',
     settings: 'Ajustes',
@@ -47,30 +41,31 @@ export const strings = {
   timer: {
     modes: timerModes,
     open: 'Abrir cronômetro',
-    timeCap: 'Limite de tempo',
+    timeCap: 'Limite',
     duration: 'Duração',
     every: 'A cada',
     work: 'Trabalho',
     rest: 'Descanso',
     rounds: 'Rounds',
     cappedForTime: (cap: string) => `For Time, limite ${cap}`,
+    workAndRest: (rounds: number, work: string, rest: string) =>
+      `${rounds}x ${work}, descanso ${rest}`,
     everyInterval: (interval: string, rounds: number) => `A cada ${interval}, ${rounds}x`,
     emomMinutes: (rounds: number) => `EMOM ${rounds} min`,
   },
   workout: {
-    ready: 'Pronto?',
     prepare: 'Prepare-se',
-    work: 'Treino',
+    work: 'Trabalho',
     rest: 'Descanso',
     paused: 'Pausado',
     finalTime: 'Tempo final',
     start: 'Começar',
     pause: 'Pausar',
     resume: 'Continuar',
-    finish: 'Terminei',
+    finish: 'Finalizar',
     reset: 'Zerar',
-    restart: 'De novo',
-    save: 'Salvar',
+    restart: 'Recomeçar',
+    save: 'Registrar',
     markRound: 'Marcar round',
     closeTimer: 'Fechar cronômetro',
     roundOf: (round: number, total: number) => `Round ${round} de ${total}`,
@@ -81,7 +76,7 @@ export const strings = {
     resetTitle: 'Zerar cronômetro?',
     progressLost: 'O tempo atual será perdido.',
     notFoundTitle: 'Cronômetro não encontrado',
-    notFoundMessage: 'Volte e escolha um modo de treino.',
+    chooseTimer: 'Escolher cronômetro',
   },
   heroes: {
     forTime: 'For time',
@@ -99,7 +94,6 @@ export const strings = {
     searchPlaceholder: 'Nome ou movimento',
     clearSearch: 'Limpar busca',
     shuffle: 'Sortear um hero da lista',
-    count: (count: number) => plural(count, 'treino', 'treinos'),
     filters: { all: 'Todos', done: 'Feitos', todo: 'Faltam', favorites: 'Favoritos' },
     empty: {
       search: {
@@ -108,24 +102,23 @@ export const strings = {
       },
       all: { title: 'Nenhum hero encontrado', message: 'Tente outro filtro.' },
       done: {
-        title: 'Nada por aqui',
-        message: 'Registre seu primeiro resultado e ele aparece aqui.',
+        title: 'Nenhum hero feito',
+        message: 'Os heroes com resultado registrado aparecem aqui.',
       },
-      todo: { title: 'Nada por aqui', message: 'Você já fez todos os heroes.' },
+      todo: { title: 'Todos os heroes feitos' },
       favorites: {
         title: 'Nenhum favorito',
         message: 'Toque na estrela de um hero para guardar aqui.',
       },
     },
     notFoundTitle: 'Hero não encontrado',
-    notFoundMessage: 'Volte para a lista e escolha outro treino.',
+    browse: 'Ver heroes',
     addFavorite: 'Adicionar aos favoritos',
     removeFavorite: 'Remover dos favoritos',
     record: 'Seu recorde',
-    newRecord: 'Novo recorde!',
-    loadsHint: 'Cargas de referência masculinas. Quando há duas, a segunda é a feminina.',
+    newRecord: 'Novo recorde',
+    loadsHint: 'Cargas masculinas. Quando há duas, a segunda é a feminina.',
     history: 'Histórico',
-    noHistory: 'Você ainda não registrou este hero.',
     editHint: 'Abre para editar',
     log: 'Registrar',
     startNow: 'Fazer agora',
@@ -142,7 +135,6 @@ export const strings = {
     date: 'Data',
     datePlaceholder: 'dd/mm/aaaa',
     notes: 'Anotações',
-    notesPlaceholder: 'Cargas usadas, como dividiu, como se sentiu',
     save: 'Salvar resultado',
     remove: 'Excluir resultado',
     removeTitle: 'Excluir resultado?',
@@ -156,11 +148,8 @@ export const strings = {
   },
   records: {
     completed: (total: number) => ` de ${total} heroes feitos`,
-    recent: 'Mais recentes',
-    emptyTitle: 'Seu primeiro recorde começa aqui',
-    emptyMessage:
-      'Escolha um hero, faça o treino com o cronômetro ou registre um tempo que você já tem.',
-    browse: 'Ver heroes',
+    emptyTitle: 'Nenhum recorde ainda',
+    emptyMessage: 'Seu melhor resultado em cada hero aparece aqui.',
   },
   settings: {
     loads: 'Cargas',
@@ -171,9 +160,8 @@ export const strings = {
     sound: 'Som',
     haptics: 'Vibração',
     backup: 'Backup',
-    backupDescription:
-      'Seus resultados ficam só neste aparelho. Exporte um arquivo para guardar ou passar para outro celular.',
-    exportResults: 'Exportar resultados',
+    backupDescription: 'Seus resultados ficam só neste aparelho.',
+    exportBackup: 'Exportar backup',
     importBackup: 'Importar backup',
     exportFailedTitle: 'Backup não exportado',
     exportFailedMessage: 'Não foi possível criar o arquivo. Tente de novo.',

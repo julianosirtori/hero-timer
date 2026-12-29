@@ -39,7 +39,7 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="heroes"
-        options={{ title: strings.tabs.heroes, tabBarIcon: createTabIcon('star') }}
+        options={{ title: strings.tabs.heroes, tabBarIcon: createTabIcon('barbell') }}
       />
       <Tabs.Screen
         name="records"
