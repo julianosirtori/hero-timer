@@ -1,0 +1,52 @@
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { colors, fonts } from '@/constants/theme';
+
+type HeroListItemProps = {
+  heroId: string;
+  name: string;
+  description: string;
+  score: string | null;
+  onPress: (heroId: string) => void;
+};
+
+export const HeroListItem = memo(function HeroListItem({
+  heroId,
+  name,
+  description,
+  score,
+  onPress,
+}: HeroListItemProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onPress(heroId)}
+      style={({ pressed }) => [styles.container, pressed && styles.pressed]}
+    >
+      <View style={styles.texts}>
+        <Text style={styles.name}>{name}</Text>
+        <Text numberOfLines={1} style={styles.description}>
+          {description}
+        </Text>
+      </View>
+      {score ? <Text style={styles.score}>{score}</Text> : null}
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 68,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  pressed: { opacity: 0.6 },
+  texts: { flex: 1 },
+  name: { color: colors.text, fontFamily: fonts.semiBold, fontSize: 23 },
+  description: { color: colors.textMuted, fontSize: 15 },
+  score: { color: colors.accent, fontFamily: fonts.bold, fontSize: 26 },
+});
