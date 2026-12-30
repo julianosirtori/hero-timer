@@ -39,7 +39,8 @@
         "expo-audio",
         {
           "microphonePermission": false,
-          "recordAudioAndroid": false
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-sharing",
@@ -56,6 +57,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "427c3179-c86c-4f33-919b-174262e091e7"
+      }
+    },
+    "owner": "julianosirtori"
   }
 }
