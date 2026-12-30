@@ -15,6 +15,8 @@ registerHooks({
 });
 
 const { HEROES, searchHeroes } = await import('../src/data/heroes.ts');
+const { getEquipment } = await import('../src/data/equipment.ts');
+const { scaleHero } = await import('../src/data/scaling.ts');
 const { maskDisplayDate, parseDisplayDate } = await import('../src/domain/dates.ts');
 const { formatDuration, formatScore } = await import('../src/domain/format.ts');
 const { renderLoads } = await import('../src/domain/loads.ts');
@@ -57,6 +59,45 @@ test('search matches names first, then movements', () => {
   assert.equal(searchHeroes(HEROES, 'MURPH')[0].name, 'Murph');
   assert.equal(searchHeroes(HEROES, 'rene')[0].name, 'René');
   assert.ok(searchHeroes(HEROES, 'rope climb').length > 20);
+});
+
+const getHero = (id: string) => HEROES.find((hero) => hero.id === id)!;
+
+test('equipment is derived from the movements', () => {
+  assert.deepEqual(getEquipment(getHero('dt')), ['barbell']);
+  assert.deepEqual(getEquipment(getHero('murph')), ['pullUpBar', 'run']);
+  assert.deepEqual(getEquipment(getHero('dallas-5')), ['barbell', 'dumbbell', 'box', 'rower']);
+  assert.deepEqual(getEquipment(getHero('coffland')), ['pullUpBar', 'run']);
+  assert.ok(getEquipment(getHero('peyton')).includes('jumpRope'));
+  assert.deepEqual(getEquipment(getHero('jt')), ['rings']);
+  for (const hero of HEROES) {
+    const hasWeight = hero.movements.some(({ text }) => /\{[\dk]/.test(text));
+    if (hasWeight) assert.ok(getEquipment(hero).length > 0, hero.name);
+  }
+});
+
+test('scaled versions are lighter, simpler and well formed', () => {
+  const textOf = (id: string, level: 'intermediate' | 'beginner') =>
+    scaleHero(getHero(id), level).movements.map(({ text }) => text);
+  assert.equal(textOf('murph', 'intermediate')[1], '20 rounds:');
+  assert.equal(scaleHero(getHero('dt'), 'beginner').targetRounds, 3);
+  assert.deepEqual(textOf('dt', 'intermediate')[0], '12 deadlifts {115}');
+  assert.deepEqual(textOf('schmalls', 'beginner').slice(0, 4), [
+    'Corrida 400 m',
+    '1 round:',
+    '50 burpees',
+    '40 ring rows',
+  ]);
+  for (const hero of HEROES) {
+    for (const level of ['intermediate', 'beginner'] as const) {
+      const scaled = scaleHero(hero, level);
+      assert.equal(scaled.movements.length, hero.movements.length + (hero.id === 'murph' ? 1 : 0));
+      const rendered = [...scaled.movements.map(({ text }) => text), scaled.note ?? '']
+        .map((text) => renderLoads(text, 'kg'))
+        .join(' ');
+      assert.doesNotMatch(rendered, /[{}@]|NaN|undefined|null|(^| )0 /, hero.name);
+    }
+  }
 });
 
 test('tabata alternates work and rest and skips the last rest', () => {

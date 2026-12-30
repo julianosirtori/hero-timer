@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -8,11 +9,14 @@ import { ClockDigits } from '@/components/ClockDigits';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { MovementList } from '@/components/MovementList';
+import { Sheet } from '@/components/Sheet';
 import { WorkoutControls } from '@/components/WorkoutControls';
-import { colors, fonts, SCREEN_PADDING } from '@/constants/theme';
+import { fonts, SCREEN_PADDING, type Colors } from '@/constants/theme';
 import { findHero, getFormatLabel, type Hero } from '@/data/heroes';
+import { scaleHero, type Level } from '@/data/scaling';
 import { formatDuration, formatTimerConfig } from '@/domain/format';
 import { TIMER_MODES, type TimerConfig, type TimerState } from '@/domain/timer';
+import { createThemedStyles, useColors } from '@/hooks/useColors';
 import { useKeepScreenAwake } from '@/hooks/useKeepScreenAwake';
 import { useWorkoutTimer, type TimerStatus } from '@/hooks/useWorkoutTimer';
 import { strings } from '@/i18n/ptBR';
@@ -32,8 +36,12 @@ function parseTimerConfig(serializedConfig: string | undefined): TimerConfig | n
 }
 
 export default function WorkoutScreen() {
-  const params = useLocalSearchParams<{ heroId?: string; config?: string }>();
-  const hero = findHero(params.heroId);
+  const params = useLocalSearchParams<{ heroId?: string; config?: string; level?: Level }>();
+  const { heroId, level = 'rx' } = params;
+  const hero = useMemo(() => {
+    const rxHero = findHero(heroId);
+    return rxHero && scaleHero(rxHero, level);
+  }, [heroId, level]);
   const config = useMemo(
     () => hero?.timerConfig ?? parseTimerConfig(params.config),
     [hero, params.config],
@@ -45,10 +53,14 @@ export default function WorkoutScreen() {
       </EmptyState>
     );
   }
-  return <WorkoutTimer config={config} hero={hero} />;
+  return <WorkoutTimer config={config} hero={hero} level={level} />;
 }
 
-function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
+type WorkoutTimerProps = { config: TimerConfig; hero?: Hero; level: Level };
+
+function WorkoutTimer({ config, hero, level }: WorkoutTimerProps) {
+  const colors = useColors();
+  const styles = useStyles();
   useKeepScreenAwake();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -56,21 +68,46 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
   const timer = useWorkoutTimer(config, countdownSeconds);
   const { status, timerState, roundMarks } = timer;
 
+  const [notes, setNotes] = useState('');
+  const [isEditingNotes, setIsEditingNotes] = useState(false);
+  const [doneIndexes, setDoneIndexes] = useState<number[]>([]);
+  const hasNotes = notes.trim() !== '';
+
+  const toggleMovement = (index: number) =>
+    setDoneIndexes((done) =>
+      done.includes(index) ? done.filter((item) => item !== index) : [...done, index],
+    );
+
+  const reset = () => {
+    timer.reset();
+    setDoneIndexes([]);
+  };
+
+  // Each round starts with a clean checklist, except for movements done only once, outside a block.
+  // shortcut: clears every block, track the current one if workouts with several blocks need it.
+  const markRound = () => {
+    timer.markRound();
+    const repeatsEverything = hero?.scoreType === 'rounds' || hero?.targetRounds != null;
+    setDoneIndexes((done) =>
+      repeatsEverything ? [] : done.filter((index) => !hero?.movements[index].isNested),
+    );
+  };
+
   const isInProgress = status === 'running' || status === 'paused';
   const isCountdown = isInProgress && timerState.phase === 'countdown';
   const hasTimedRounds = config.mode === 'emom' || config.mode === 'interval';
 
   const close = useCallback(() => {
-    if (!isInProgress) {
+    if (!isInProgress && !hasNotes) {
       router.back();
       return;
     }
     showDialog({
       title: labels.leaveTitle,
-      message: labels.progressLost,
+      message: hasNotes ? labels.leaveMessage : labels.progressLost,
       confirmation: { label: labels.leaveConfirm, onConfirm: () => router.back() },
     });
-  }, [isInProgress]);
+  }, [isInProgress, hasNotes]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -84,7 +121,7 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
     showDialog({
       title: labels.resetTitle,
       message: labels.progressLost,
-      confirmation: { label: labels.reset, onConfirm: timer.reset },
+      confirmation: { label: labels.reset, onConfirm: reset },
     });
 
   const saveHeroResult = (heroId: string) =>
@@ -92,6 +129,8 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
       pathname: '/result',
       params: {
         heroId,
+        level,
+        ...(hasNotes && { notes }),
         ...(hero?.scoreType === 'time' && { time: String(Math.floor(timerState.workMs / 1000)) }),
         ...(hero?.scoreType === 'rounds' &&
           roundMarks.length > 0 && { rounds: String(roundMarks.length) }),
@@ -101,7 +140,7 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
   const isLandscape = width > height;
   const showMovements = hero !== undefined && !isCountdown;
   const clockColumnWidth = isLandscape && showMovements ? width * 0.55 : width;
-  const { background, foreground } = getPhaseColors(status, timerState);
+  const { background, foreground } = getPhaseColors(status, timerState, colors);
 
   return (
     <View
@@ -116,6 +155,9 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
         },
       ]}
     >
+      <StatusBar
+        style={foreground === colors.white || foreground === '#F4F1EA' ? 'light' : 'dark'}
+      />
       <View style={styles.header}>
         <IconButton
           icon="close"
@@ -126,7 +168,16 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
         <Text numberOfLines={1} style={[styles.title, { color: foreground }]}>
           {hero?.name ?? formatTimerConfig(config)}
         </Text>
-        <View style={styles.headerSpacer} />
+        {hero ? (
+          <IconButton
+            icon={hasNotes ? 'document-text' : 'document-text-outline'}
+            accessibilityLabel={labels.editNotes}
+            color={foreground}
+            onPress={() => setIsEditingNotes(true)}
+          />
+        ) : (
+          <View style={styles.headerSpacer} />
+        )}
       </View>
 
       <View style={[styles.body, isLandscape && styles.landscapeBody]}>
@@ -153,7 +204,12 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
             >
               {getFormatLabel(hero)}
             </Text>
-            <MovementList hero={hero} />
+            <MovementList
+              hero={hero}
+              color={foreground}
+              doneIndexes={doneIndexes}
+              onToggle={toggleMovement}
+            />
           </ScrollView>
         ) : null}
       </View>
@@ -179,24 +235,37 @@ function WorkoutTimer({ config, hero }: { config: TimerConfig; hero?: Hero }) {
         onResume={timer.resume}
         onFinish={timer.finish}
         onReset={confirmReset}
-        onRestart={timer.reset}
-        onMarkRound={timer.markRound}
+        onRestart={reset}
+        onMarkRound={markRound}
         onSave={() => hero && saveHeroResult(hero.id)}
         onClose={close}
       />
+
+      {isEditingNotes ? (
+        <Sheet title={labels.notes} onClose={() => setIsEditingNotes(false)}>
+          <TextInput
+            autoFocus
+            multiline
+            accessibilityLabel={labels.notes}
+            onChangeText={setNotes}
+            style={styles.notesInput}
+            value={notes}
+          />
+        </Sheet>
+      ) : null}
     </View>
   );
 }
 
 /** The whole screen changes color, so the phase can be read from across the gym. */
-function getPhaseColors(status: TimerStatus, { phase }: TimerState) {
+function getPhaseColors(status: TimerStatus, { phase }: TimerState, colors: Colors) {
   if (status === 'finished') return { background: colors.finished, foreground: colors.white };
   if (status !== 'idle' && phase === 'countdown') {
-    return { background: colors.accent, foreground: colors.onAccent };
+    return { background: colors.prepare, foreground: colors.onPrepare };
   }
   if (status !== 'idle' && phase === 'rest')
     return { background: colors.rest, foreground: colors.white };
-  return { background: colors.background, foreground: colors.white };
+  return { background: colors.background, foreground: colors.text };
 }
 
 function getPhaseLabel(status: TimerStatus, { phase }: TimerState, config: TimerConfig): string {
@@ -237,7 +306,7 @@ function getRoundMarksLabel(roundMarks: number[], targetRounds: number | null): 
   return labels.roundsMarked(roundMarks.length, targetRounds, formatDuration(lastSplitMs / 1000));
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: { flex: 1 },
   // Lines the close icon up with the content edge, past the padding of its touch area.
   header: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 },
@@ -252,5 +321,15 @@ const styles = StyleSheet.create({
   movements: { flex: 1 },
   movementsContent: { gap: 6, paddingVertical: 8 },
   format: { color: colors.textMuted, fontFamily: fonts.semiBold, fontSize: 21 },
+  // Short enough to stay above the keyboard.
+  notesInput: {
+    height: 200,
+    padding: 14,
+    borderRadius: 12,
+    color: colors.text,
+    fontSize: 17,
+    textAlignVertical: 'top',
+    backgroundColor: colors.surface,
+  },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginVertical: 14 },
-});
+}));

@@ -1,33 +1,26 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { ScoreFields } from '@/components/ScoreFields';
 import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
-import { centeredContent, colors, fonts, SCREEN_PADDING } from '@/constants/theme';
+import { centeredContent, fonts, SCREEN_PADDING } from '@/constants/theme';
 import { findHero, type Hero } from '@/data/heroes';
+import type { Level } from '@/data/scaling';
 import { maskDisplayDate } from '@/domain/dates';
 import { createFormValues, validateResultForm, type ResultFormValues } from '@/domain/resultForm';
-import { findRecord, type Result, type ResultScore } from '@/domain/results';
+import { findRecord, type Result } from '@/domain/results';
+import { createThemedStyles, useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 import { showDialog } from '@/state/dialog';
 import { deleteResult, getAppState, saveResult } from '@/state/store';
 
 const HEADER_HEIGHT = 44;
 
-type Level = 'rx' | 'scaled';
-const levelOptions: SegmentOption<Level>[] = [
+const levelOptions: SegmentOption<'rx' | 'scaled'>[] = [
   { value: 'rx', label: strings.common.rx },
   { value: 'scaled', label: strings.common.scaled },
 ];
@@ -39,10 +32,24 @@ const createResultId = () => `${Date.now().toString(36)}-${Math.random().toStrin
 const parseAmount = (value: string | undefined) =>
   value === undefined ? undefined : Number(value);
 
-type ResultScreenParams = { heroId: string; resultId?: string; time?: string; rounds?: string };
+type ResultScreenParams = {
+  heroId: string;
+  resultId?: string;
+  time?: string;
+  rounds?: string;
+  level?: Level;
+  notes?: string;
+};
 
 export default function ResultScreen() {
-  const { heroId, resultId, time, rounds } = useLocalSearchParams<ResultScreenParams>();
+  const {
+    heroId,
+    resultId,
+    time,
+    rounds,
+    level = 'rx',
+    notes,
+  } = useLocalSearchParams<ResultScreenParams>();
   const hero = findHero(heroId);
   if (!hero) {
     return (
@@ -51,21 +58,28 @@ export default function ResultScreen() {
       </EmptyState>
     );
   }
-  const measuredScore = { time: parseAmount(time), rounds: parseAmount(rounds) };
-  return <ResultForm hero={hero} resultId={resultId} measuredScore={measuredScore} />;
+  const initialResult = {
+    time: parseAmount(time),
+    rounds: parseAmount(rounds),
+    rx: level === 'rx',
+    notes,
+  };
+  return <ResultForm hero={hero} resultId={resultId} initialResult={initialResult} />;
 }
 
 type ResultFormProps = {
   hero: Hero;
   resultId?: string;
-  /** Score measured by the timer, used to fill in a new result. */
-  measuredScore: ResultScore;
+  /** Score, level and notes of the workout just done, used to fill in a new result. */
+  initialResult: Partial<Result>;
 };
 
-function ResultForm({ hero, resultId, measuredScore }: ResultFormProps) {
+function ResultForm({ hero, resultId, initialResult }: ResultFormProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [existingResult] = useState(() => getAppState().results.find(({ id }) => id === resultId));
-  const [values, setValues] = useState(() => createFormValues(existingResult ?? measuredScore));
+  const [values, setValues] = useState(() => createFormValues(existingResult ?? initialResult));
   const [error, setError] = useState<string | null>(null);
 
   const updateValues = (changes: Partial<ResultFormValues>) =>
@@ -177,7 +191,7 @@ function ResultForm({ hero, resultId, measuredScore }: ResultFormProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: { flex: 1 },
   content: { ...centeredContent, gap: 22 },
   heroName: { color: colors.text, fontFamily: fonts.bold, fontSize: 40 },
@@ -192,4 +206,4 @@ const styles = StyleSheet.create({
   },
   notesInput: { minHeight: 96, textAlignVertical: 'top' },
   error: { color: colors.danger, fontSize: 16 },
-});
+}));

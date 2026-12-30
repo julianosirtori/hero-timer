@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { useColors } from '@/hooks/useColors';
 
 import type { IconName } from './IconButton';
 
@@ -16,12 +17,6 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-const variantColors: Record<ButtonVariant, { background: string; foreground: string }> = {
-  primary: { background: colors.accent, foreground: colors.onAccent },
-  secondary: { background: colors.raised, foreground: colors.text },
-  danger: { background: colors.raised, foreground: colors.danger },
-};
-
 export function Button({
   label,
   onPress,
@@ -30,7 +25,12 @@ export function Button({
   disabled = false,
   style,
 }: ButtonProps) {
-  const { background, foreground } = variantColors[variant];
+  const colors = useColors();
+  const { background, foreground } = {
+    primary: { background: colors.accent, foreground: colors.onAccent },
+    secondary: { background: colors.raised, foreground: colors.text },
+    danger: { background: colors.raised, foreground: colors.danger },
+  }[variant];
   return (
     <Pressable
       accessibilityRole="button"

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors } from '@/constants/theme';
+import { useColors } from '@/hooks/useColors';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -13,12 +13,8 @@ type IconButtonProps = {
   color?: string;
 };
 
-export function IconButton({
-  icon,
-  accessibilityLabel,
-  onPress,
-  color = colors.text,
-}: IconButtonProps) {
+export function IconButton({ icon, accessibilityLabel, onPress, color }: IconButtonProps) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,7 +23,7 @@ export function IconButton({
       hitSlop={6}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={24} color={color} />
+      <Ionicons name={icon} size={24} color={color ?? colors.text} />
     </Pressable>
   );
 }

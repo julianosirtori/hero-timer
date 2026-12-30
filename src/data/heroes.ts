@@ -15,6 +15,8 @@ type WorkoutFormat = {
 };
 
 export type Hero = WorkoutFormat & {
+  /** Format as written in the source, such as R5. */
+  formatCode: string;
   id: string;
   name: string;
   movements: MovementLine[];
@@ -33,7 +35,7 @@ export function slugify(text: string): string {
     .replace(/^-|-$/g, '');
 }
 
-function parseFormat(code: string): WorkoutFormat {
+export function parseFormat(code: string): WorkoutFormat {
   const labels = strings.heroes;
   const forTime = {
     scoreType: 'time',
@@ -80,7 +82,7 @@ function parseFormat(code: string): WorkoutFormat {
   }
 }
 
-function parseMovement(source: string): MovementLine {
+export function parseMovement(source: string): MovementLine {
   const trimmed = source.trim();
   const isNested = trimmed.startsWith('>');
   const text = isNested ? trimmed.slice(1) : trimmed;
@@ -96,6 +98,7 @@ function parseHero(row: string): Hero {
     .trim();
   return {
     ...parseFormat(formatCode),
+    formatCode,
     id: slugify(name),
     name,
     movements: movements.split(';').map(parseMovement),

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,13 +9,22 @@ import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { MovementList } from '@/components/MovementList';
 import { SectionTitle } from '@/components/SectionTitle';
-import { centeredContent, colors, fonts, SCREEN_PADDING } from '@/constants/theme';
+import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
+import { centeredContent, fonts, SCREEN_PADDING } from '@/constants/theme';
 import { findHero, getFormatLabel, type Hero } from '@/data/heroes';
+import { scaleHero, type Level } from '@/data/scaling';
 import { formatIsoDate } from '@/domain/dates';
 import { formatScore } from '@/domain/format';
 import { compareByMostRecent, findRecord, type Result } from '@/domain/results';
+import { createThemedStyles, useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 import { toggleFavorite, useAppState } from '@/state/store';
+
+const levelOptions: SegmentOption<Level>[] = [
+  { value: 'rx', label: strings.heroes.levels.rx },
+  { value: 'intermediate', label: strings.heroes.levels.intermediate },
+  { value: 'beginner', label: strings.heroes.levels.beginner },
+];
 
 export default function HeroScreen() {
   const { id, newRecord } = useLocalSearchParams<{ id: string; newRecord?: string }>();
@@ -31,19 +40,23 @@ export default function HeroScreen() {
 }
 
 function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const isFavorite = useAppState((state) => state.favoriteIds.includes(hero.id));
+  const [level, setLevel] = useState<Level>('rx');
   const allResults = useAppState((state) => state.results);
   const heroResults = useMemo(
     () => allResults.filter(({ heroId }) => heroId === hero.id).sort(compareByMostRecent),
     [allResults, hero.id],
   );
+  const scaledHero = scaleHero(hero, level);
   const record = findRecord(heroResults, hero.scoreType);
 
   const openResultForm = (resultId?: string) =>
     router.push({
       pathname: '/result',
-      params: { heroId: hero.id, ...(resultId && { resultId }) },
+      params: { heroId: hero.id, ...(resultId ? { resultId } : { level }) },
     });
 
   return (
@@ -53,7 +66,7 @@ function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }
           headerRight: () => (
             <IconButton
               icon={isFavorite ? 'star' : 'star-outline'}
-              color={isFavorite ? colors.accent : colors.text}
+              color={isFavorite ? colors.accentText : colors.text}
               accessibilityLabel={
                 isFavorite ? strings.heroes.removeFavorite : strings.heroes.addFavorite
               }
@@ -63,17 +76,17 @@ function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }
         }}
       />
       <ScrollView contentContainerStyle={styles.content}>
-        <View>
-          <Text accessibilityRole="header" style={styles.name}>
-            {hero.name}
-          </Text>
-          <Text style={styles.format}>{getFormatLabel(hero)}</Text>
-        </View>
+        <Text accessibilityRole="header" style={styles.name}>
+          {hero.name}
+        </Text>
 
         {record ? <RecordCard hero={hero} record={record} isNewRecord={isNewRecord} /> : null}
 
         <View style={styles.workout}>
-          <MovementList hero={hero} />
+          <SegmentedControl options={levelOptions} value={level} onChange={setLevel} />
+          <Text style={styles.format}>{getFormatLabel(scaledHero)}</Text>
+          <MovementList hero={scaledHero} />
+          {level === 'rx' ? null : <Text style={styles.hint}>{strings.heroes.scaledHint}</Text>}
           {hero.hasLoads ? <Text style={styles.hint}>{strings.heroes.loadsHint}</Text> : null}
         </View>
 
@@ -103,7 +116,7 @@ function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }
           icon="play"
           label={strings.heroes.startNow}
           style={styles.footerButton}
-          onPress={() => router.push({ pathname: '/workout', params: { heroId: hero.id } })}
+          onPress={() => router.push({ pathname: '/workout', params: { heroId: hero.id, level } })}
         />
       </View>
     </View>
@@ -113,6 +126,7 @@ function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }
 type RecordCardProps = { hero: Hero; record: Result; isNewRecord: boolean };
 
 function RecordCard({ hero, record, isNewRecord }: RecordCardProps) {
+  const styles = useStyles();
   return (
     <View accessible style={styles.recordCard}>
       <Text style={styles.recordTitle}>
@@ -129,6 +143,8 @@ function RecordCard({ hero, record, isNewRecord }: RecordCardProps) {
 type ResultRowProps = { result: Result; score: string; onPress: () => void };
 
 function ResultRow({ result, score, onPress }: ResultRowProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -148,7 +164,7 @@ function ResultRow({ result, score, onPress }: ResultRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   screen: { flex: 1 },
   content: { ...centeredContent, gap: 20, paddingHorizontal: SCREEN_PADDING, paddingBottom: 24 },
   name: { color: colors.text, fontFamily: fonts.bold, fontSize: 52, lineHeight: 60 },
@@ -180,4 +196,4 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   footerButton: { flex: 1 },
-});
+}));

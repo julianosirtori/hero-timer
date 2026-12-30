@@ -4,7 +4,8 @@ import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/components/IconButton';
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 
 const TAB_BAR_HEIGHT = 62;
@@ -16,6 +17,7 @@ function createTabIcon(name: IconName) {
 }
 
 export default function TabLayout() {
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   return (
     <Tabs
@@ -28,7 +30,7 @@ export default function TabLayout() {
           backgroundColor: colors.background,
           borderTopColor: colors.border,
         },
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: colors.accentText,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontFamily: fonts.semiBold, fontSize: 14, lineHeight: 18 },
       }}

@@ -1,8 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@/constants/theme';
 import { formatDuration } from '@/domain/format';
 import type { TimerConfig } from '@/domain/timer';
+import { createThemedStyles } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 
 import { Stepper } from './Stepper';
@@ -14,6 +14,7 @@ const MAX_ROUNDS = 99;
 type TimerConfigFormProps = { config: TimerConfig; onChange: (config: TimerConfig) => void };
 
 export function TimerConfigForm(props: TimerConfigFormProps) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <TimerFields {...props} />
@@ -109,11 +110,11 @@ function RoundsStepper({ value, onChange }: { value: number; onChange: (rounds: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 6,
   },
-});
+}));

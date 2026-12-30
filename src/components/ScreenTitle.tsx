@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { createThemedStyles } from '@/hooks/useColors';
 
 export function ScreenTitle({ children, action }: { children: string; action?: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       <Text accessibilityRole="header" style={styles.title}>
@@ -14,7 +16,7 @@ export function ScreenTitle({ children, action }: { children: string; action?: R
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -24,4 +26,4 @@ const styles = StyleSheet.create({
   // Lines the icon up with the content edge, past the padding of its touch area.
   action: { marginRight: -10 },
   title: { color: colors.text, fontFamily: fonts.bold, fontSize: 38 },
-});
+}));

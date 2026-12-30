@@ -1,8 +1,9 @@
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
 import type { ResultFormValues } from '@/domain/resultForm';
 import type { ScoreType } from '@/domain/results';
+import { createThemedStyles, useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 
 type ScoreFieldName = 'hours' | 'minutes' | 'seconds' | 'rounds' | 'reps';
@@ -29,6 +30,8 @@ type ScoreFieldsProps = {
 };
 
 export function ScoreFields({ scoreType, values, onChange }: ScoreFieldsProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       {fieldsByScoreType[scoreType].map(({ name, label, maxLength }) => (
@@ -51,7 +54,7 @@ export function ScoreFields({ scoreType, values, onChange }: ScoreFieldsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: { flexDirection: 'row', gap: 10 },
   field: { flex: 1, gap: 8 },
   label: { color: colors.text, fontSize: 16 },
@@ -65,4 +68,4 @@ const styles = StyleSheet.create({
     fontSize: 44,
     backgroundColor: colors.surface,
   },
-});
+}));

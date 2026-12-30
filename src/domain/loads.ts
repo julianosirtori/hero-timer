@@ -8,6 +8,8 @@ const NON_BREAKING_SPACE = '\u00a0';
 
 /** Commercial kettlebell sizes, keyed by pood. */
 const KETTLEBELLS: Record<string, Record<WeightUnit, number>> = {
+  '0.75': { lb: 26, kg: 12 },
+  '1': { lb: 35, kg: 16 },
   '1.5': { lb: 53, kg: 24 },
   '2': { lb: 70, kg: 32 },
 };

@@ -1,17 +1,18 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { HeroListItem } from '@/components/HeroListItem';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { TabScrollView } from '@/components/TabScrollView';
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
 import { findHero, HEROES, type Hero } from '@/data/heroes';
 import { formatIsoDate } from '@/domain/dates';
 import { formatScore } from '@/domain/format';
 import { compareByMostRecent, findRecord, groupByHero, type Result } from '@/domain/results';
+import { createThemedStyles } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 import { useAppState } from '@/state/store';
 
@@ -30,6 +31,7 @@ function getHeroRecords(results: Result[]): HeroRecord[] {
 const openHero = (id: string) => router.push({ pathname: '/hero/[id]', params: { id } });
 
 export default function RecordsScreen() {
+  const styles = useStyles();
   const results = useAppState((state) => state.results);
   const heroRecords = useMemo(() => getHeroRecords(results), [results]);
 
@@ -62,7 +64,7 @@ export default function RecordsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   completedCount: { color: colors.text, fontFamily: fonts.bold, fontSize: 64 },
   totalCount: { color: colors.text, fontFamily: fonts.semiBold, fontSize: 24 },
-});
+}));

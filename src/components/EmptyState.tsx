@@ -1,11 +1,13 @@
 import type { PropsWithChildren } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { createThemedStyles } from '@/hooks/useColors';
 
 type EmptyStateProps = PropsWithChildren<{ title: string; message?: string }>;
 
 export function EmptyState({ title, message, children }: EmptyStateProps) {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{title}</Text>
@@ -15,7 +17,7 @@ export function EmptyState({ title, message, children }: EmptyStateProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: { alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 },
   title: { color: colors.text, fontFamily: fonts.bold, fontSize: 26, textAlign: 'center' },
   message: {
@@ -25,4 +27,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 8,
   },
-});
+}));

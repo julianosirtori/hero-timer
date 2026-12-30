@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { createThemedStyles, useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 
 type StepperProps = {
@@ -23,6 +24,7 @@ export function Stepper({
   formatValue = String,
   onChange,
 }: StepperProps) {
+  const styles = useStyles();
   const changeBy = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
   const displayValue = formatValue(value);
   return (
@@ -57,6 +59,8 @@ type StepButtonProps = {
 };
 
 function StepButton({ icon, accessibilityLabel, disabled, onPress }: StepButtonProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -75,7 +79,7 @@ function StepButton({ icon, accessibilityLabel, disabled, onPress }: StepButtonP
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -102,4 +106,4 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.border },
   disabled: { opacity: 0.4 },
-});
+}));

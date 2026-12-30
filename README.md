@@ -49,7 +49,7 @@ The app identifier is `dev.julianosirtori.herotimer`, set in `app.json`. It cann
 
 ## Editing workouts
 
-Workouts live in `src/data/heroWorkoutsSource.ts`, one per line, with the format documented at the top.
+Workouts live in `src/data/heroWorkoutsSource.ts`, one per line, with the format documented at the top. The equipment filter and the easier versions are derived from that text, in `equipment.ts` and `scaling.ts`: check both when adding a movement.
 
 Hero ids are derived from names, so renaming a hero detaches the results already saved for it.
 

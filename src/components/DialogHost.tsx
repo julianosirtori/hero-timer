@@ -1,6 +1,7 @@
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { createThemedStyles } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 import { dismissDialog, useDialog } from '@/state/dialog';
 
@@ -8,6 +9,7 @@ import { Button } from './Button';
 
 /** Renders the dialogs opened with `showDialog`. `Alert` is not available on the web. */
 export function DialogHost() {
+  const styles = useStyles();
   const dialog = useDialog();
   if (!dialog) return null;
 
@@ -51,7 +53,7 @@ export function DialogHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   backdrop: {
     flex: 1,
     alignItems: 'center',
@@ -71,4 +73,4 @@ const styles = StyleSheet.create({
   message: { color: colors.text, fontSize: 16, lineHeight: 23 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 10 },
   action: { flex: 1 },
-});
+}));

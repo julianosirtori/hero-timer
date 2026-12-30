@@ -1,13 +1,15 @@
-import { Linking, Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Platform, Switch, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { SectionTitle } from '@/components/SectionTitle';
 import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
 import { Stepper } from '@/components/Stepper';
 import { TabScrollView } from '@/components/TabScrollView';
-import { colors } from '@/constants/theme';
+import { ACCENTS, type AccentName, type ThemeMode } from '@/constants/theme';
 import type { WeightUnit } from '@/domain/loads';
+import { createThemedStyles, useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 import { exportBackup, pickBackup } from '@/services/backup';
 import { showDialog } from '@/state/dialog';
@@ -15,6 +17,11 @@ import { getAppState, mergeBackup, updateSettings, useAppState } from '@/state/s
 
 const labels = strings.settings;
 const DOCS_URL = 'https://github.com/julianosirtori/hero-timer/blob/main';
+const themeOptions: SegmentOption<ThemeMode>[] = [
+  { value: 'dark', label: labels.themes.dark },
+  { value: 'light', label: labels.themes.light },
+];
+const accentNames = Object.keys(ACCENTS) as AccentName[];
 const unitOptions: SegmentOption<WeightUnit>[] = [
   { value: 'kg', label: labels.kilograms },
   { value: 'lb', label: labels.pounds },
@@ -49,11 +56,33 @@ async function openDocument(fileName: string) {
 }
 
 export default function SettingsScreen() {
+  const styles = useStyles();
   const settings = useAppState((state) => state.settings);
 
   return (
     <TabScrollView>
       <ScreenTitle>{strings.tabs.settings}</ScreenTitle>
+
+      <View style={styles.section}>
+        <SectionTitle>{labels.theme}</SectionTitle>
+        <SegmentedControl
+          options={themeOptions}
+          value={settings.theme}
+          onChange={(theme) => updateSettings({ theme })}
+        />
+        <View accessibilityRole="radiogroup" style={styles.accents}>
+          {accentNames.map((accent) => (
+            <Chip
+              key={accent}
+              role="radio"
+              label={labels.accents[accent]}
+              swatch={ACCENTS[accent].accent}
+              isSelected={settings.accent === accent}
+              onPress={() => updateSettings({ accent })}
+            />
+          ))}
+        </View>
+      </View>
 
       <View style={styles.section}>
         <SectionTitle>{labels.loads}</SectionTitle>
@@ -115,12 +144,11 @@ export default function SettingsScreen() {
   );
 }
 
-// React Native Web uses its own prop for the thumb color of an active switch.
-const webSwitchProps = Platform.OS === 'web' ? { activeThumbColor: colors.text } : {};
-
 type SwitchRowProps = { label: string; value: boolean; onChange: (value: boolean) => void };
 
 function SwitchRow({ label, value, onChange }: SwitchRowProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.switchRow}>
       <Text style={styles.switchLabel}>{label}</Text>
@@ -129,15 +157,17 @@ function SwitchRow({ label, value, onChange }: SwitchRowProps) {
         value={value}
         onValueChange={onChange}
         trackColor={{ true: colors.accent, false: colors.border }}
-        thumbColor={colors.text}
-        {...webSwitchProps}
+        thumbColor={colors.white}
+        // React Native Web uses its own prop for the thumb color of an active switch.
+        {...(Platform.OS === 'web' && { activeThumbColor: colors.white })}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   section: { gap: 12, marginBottom: 12 },
+  accents: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 16,
@@ -152,4 +182,4 @@ const styles = StyleSheet.create({
   },
   switchLabel: { color: colors.text, fontSize: 17 },
   description: { color: colors.textMuted, fontSize: 16, lineHeight: 23 },
-});
+}));

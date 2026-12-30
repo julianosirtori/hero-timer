@@ -4,6 +4,12 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/EmptyState';
+import {
+  hasActiveFilters,
+  HeroFilterSheet,
+  matchesFilters,
+  NO_FILTERS,
+} from '@/components/HeroFilterSheet';
 import { HeroListItem } from '@/components/HeroListItem';
 import { IconButton } from '@/components/IconButton';
 import { ScreenTitle } from '@/components/ScreenTitle';
@@ -13,6 +19,7 @@ import { centeredContent, SCREEN_PADDING } from '@/constants/theme';
 import { getFormatLabel, HEROES, searchHeroes, type Hero } from '@/data/heroes';
 import { formatScore } from '@/domain/format';
 import { findRecord, groupByHero } from '@/domain/results';
+import { useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 import { useAppState } from '@/state/store';
 
@@ -33,6 +40,10 @@ export default function HeroesScreen() {
   const results = useAppState((state) => state.results);
   const favoriteIds = useAppState((state) => state.favoriteIds);
   const [query, setQuery] = useState('');
+  const colors = useColors();
+  const [heroFilters, setHeroFilters] = useState(NO_FILTERS);
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const isFiltering = hasActiveFilters(heroFilters);
   const params = useLocalSearchParams<{ filter?: string }>();
   const filter = filterOptions.find(({ value }) => value === params.filter)?.value ?? 'all';
 
@@ -45,8 +56,11 @@ export default function HeroesScreen() {
       todo: ({ id }) => !resultsByHero.has(id),
       favorites: ({ id }) => favoriteIds.includes(id),
     };
-    return searchHeroes(HEROES.filter(matchesFilter[filter]), query);
-  }, [query, filter, resultsByHero, favoriteIds]);
+    const heroes = HEROES.filter(
+      (hero) => matchesFilter[filter](hero) && matchesFilters(hero, heroFilters),
+    );
+    return searchHeroes(heroes, query);
+  }, [query, filter, heroFilters, resultsByHero, favoriteIds]);
 
   const getRecordLabel = ({ id, scoreType }: Hero) => {
     const record = findRecord(resultsByHero.get(id) ?? [], scoreType);
@@ -68,13 +82,23 @@ export default function HeroesScreen() {
       <View style={styles.header}>
         <ScreenTitle
           action={
-            visibleHeroes.length > 0 ? (
+            <View style={styles.actions}>
+              {visibleHeroes.length > 0 ? (
+                <IconButton
+                  icon="shuffle"
+                  accessibilityLabel={strings.heroes.shuffle}
+                  onPress={openRandomHero}
+                />
+              ) : null}
               <IconButton
-                icon="shuffle"
-                accessibilityLabel={strings.heroes.shuffle}
-                onPress={openRandomHero}
+                icon={isFiltering ? 'funnel' : 'funnel-outline'}
+                color={isFiltering ? colors.accentText : colors.text}
+                accessibilityLabel={
+                  isFiltering ? strings.heroes.filterButtonActive : strings.heroes.filterButton
+                }
+                onPress={() => setIsFilterSheetOpen(true)}
               />
-            ) : null
+            </View>
           }
         >
           {strings.tabs.heroes}
@@ -102,14 +126,23 @@ export default function HeroesScreen() {
             onPress={openHero}
           />
         )}
-        ListEmptyComponent={<EmptyState {...empty[query ? 'search' : filter]} />}
+        ListEmptyComponent={<EmptyState {...empty[query || isFiltering ? 'search' : filter]} />}
       />
+      {isFilterSheetOpen ? (
+        <HeroFilterSheet
+          filters={heroFilters}
+          resultCount={visibleHeroes.length}
+          onChange={setHeroFilters}
+          onClose={() => setIsFilterSheetOpen(false)}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  actions: { flexDirection: 'row' },
   header: { ...centeredContent, paddingHorizontal: SCREEN_PADDING, gap: 12 },
   list: { ...centeredContent, paddingHorizontal: SCREEN_PADDING, paddingBottom: 24 },
 });

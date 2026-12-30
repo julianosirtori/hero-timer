@@ -7,9 +7,10 @@ import { ScreenTitle } from '@/components/ScreenTitle';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TabScrollView } from '@/components/TabScrollView';
 import { TimerConfigForm } from '@/components/TimerConfigForm';
-import { colors, SCREEN_PADDING } from '@/constants/theme';
+import { SCREEN_PADDING } from '@/constants/theme';
 import { formatDuration } from '@/domain/format';
 import { getTotalDuration, TIMER_MODES } from '@/domain/timer';
+import { useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 import { saveTimerConfig, selectTimerMode, useAppState } from '@/state/store';
 
@@ -21,6 +22,7 @@ const modeOptions = TIMER_MODES.map((mode) => ({
 }));
 
 export default function TimerScreen() {
+  const colors = useColors();
   const selectedMode = useAppState((state) => state.selectedMode);
   const config = useAppState((state) => state.timerConfigs[state.selectedMode]);
   const { width, height } = useWindowDimensions();

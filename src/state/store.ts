@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+import type { AccentName, ThemeMode } from '@/constants/theme';
 import type { WeightUnit } from '@/domain/loads';
 import { isResult, type Result } from '@/domain/results';
 import type { TimerConfig, TimerConfigByMode, TimerMode } from '@/domain/timer';
@@ -12,6 +13,8 @@ export type Settings = {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
   countdownSeconds: number;
+  theme: ThemeMode;
+  accent: AccentName;
 };
 
 type PersistedState = {
@@ -28,7 +31,14 @@ let state: AppState = {
   isLoaded: false,
   results: [],
   favoriteIds: [],
-  settings: { weightUnit: 'kg', soundEnabled: true, hapticsEnabled: true, countdownSeconds: 10 },
+  settings: {
+    weightUnit: 'kg',
+    soundEnabled: true,
+    hapticsEnabled: true,
+    countdownSeconds: 10,
+    theme: 'dark',
+    accent: 'yellow',
+  },
   timerConfigs: {
     forTime: { mode: 'forTime', timeCap: null },
     amrap: { mode: 'amrap', duration: 12 * 60 },

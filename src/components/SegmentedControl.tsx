@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { createThemedStyles } from '@/hooks/useColors';
 
 export type SegmentOption<Value extends string> = { value: Value; label: string };
 
@@ -15,6 +16,7 @@ export function SegmentedControl<Value extends string>({
   value,
   onChange,
 }: SegmentedControlProps<Value>) {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       {options.map((option) => {
@@ -37,7 +39,7 @@ export function SegmentedControl<Value extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: { flexDirection: 'row', gap: 8 },
   option: {
     flex: 1,
@@ -51,4 +53,4 @@ const styles = StyleSheet.create({
   selectedOption: { backgroundColor: colors.text },
   label: { color: colors.text, fontFamily: fonts.semiBold, fontSize: 17 },
   selectedLabel: { color: colors.background },
-});
+}));

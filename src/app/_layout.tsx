@@ -5,9 +5,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Appearance, Platform } from 'react-native';
 
 import { DialogHost } from '@/components/DialogHost';
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { useColors } from '@/hooks/useColors';
 import { strings } from '@/i18n/ptBR';
 import { loadAppState, useAppState } from '@/state/store';
 
@@ -15,16 +17,23 @@ import { loadAppState, useAppState } from '@/state/store';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  const colors = useColors();
   const [fontsLoaded, fontError] = useFonts({
     BarlowCondensed_600SemiBold,
     BarlowCondensed_700Bold,
   });
+  const theme = useAppState((state) => state.settings.theme);
   const isStateLoaded = useAppState((state) => state.isLoaded);
   const isReady = isStateLoaded && (fontsLoaded || fontError !== null);
 
   useEffect(() => {
     loadAppState();
   }, []);
+
+  useEffect(() => {
+    // Keyboards and other native UI follow the theme too. Not available on the web.
+    if (Platform.OS !== 'web') Appearance.setColorScheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     if (isReady) SplashScreen.hideAsync().catch(() => {});
@@ -34,7 +43,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },

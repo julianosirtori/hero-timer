@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { fonts } from '@/constants/theme';
+import { createThemedStyles, useColors } from '@/hooks/useColors';
 
 type HeroListItemProps = {
   heroId: string;
@@ -19,6 +20,8 @@ export const HeroListItem = memo(function HeroListItem({
   score,
   onPress,
 }: HeroListItemProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -37,7 +40,7 @@ export const HeroListItem = memo(function HeroListItem({
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -49,4 +52,4 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontFamily: fonts.semiBold, fontSize: 23 },
   description: { color: colors.textMuted, fontSize: 15 },
   score: { color: colors.text, fontFamily: fonts.bold, fontSize: 26 },
-});
+}));
