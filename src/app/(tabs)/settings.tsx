@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ScreenTitle } from '@/components/ScreenTitle';
@@ -14,6 +14,7 @@ import { showDialog } from '@/state/dialog';
 import { getAppState, mergeBackup, updateSettings, useAppState } from '@/state/store';
 
 const labels = strings.settings;
+const DOCS_URL = 'https://github.com/julianosirtori/hero-timer/blob/main';
 const unitOptions: SegmentOption<WeightUnit>[] = [
   { value: 'kg', label: labels.kilograms },
   { value: 'lb', label: labels.pounds },
@@ -36,6 +37,14 @@ async function handleImport() {
     showDialog({ title: labels.importedTitle, message: labels.importedMessage(addedCount) });
   } catch {
     showDialog({ title: labels.importFailedTitle, message: labels.importFailedMessage });
+  }
+}
+
+async function openDocument(fileName: string) {
+  try {
+    await Linking.openURL(`${DOCS_URL}/${fileName}`);
+  } catch {
+    showDialog({ title: labels.linkFailedTitle, message: labels.linkFailedMessage });
   }
 }
 
@@ -87,6 +96,20 @@ export default function SettingsScreen() {
         <Text style={styles.description}>{labels.backupDescription}</Text>
         <Button variant="secondary" label={labels.exportBackup} onPress={handleExport} />
         <Button variant="secondary" label={labels.importBackup} onPress={handleImport} />
+      </View>
+
+      <View style={styles.section}>
+        <SectionTitle>{labels.about}</SectionTitle>
+        <Button
+          variant="secondary"
+          label={labels.privacyPolicy}
+          onPress={() => openDocument('PRIVACY.md')}
+        />
+        <Button
+          variant="secondary"
+          label={labels.termsOfUse}
+          onPress={() => openDocument('TERMS.md')}
+        />
       </View>
     </TabScrollView>
   );

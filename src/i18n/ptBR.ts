@@ -170,5 +170,10 @@ export const strings = {
       count === 0 ? 'Todos os resultados já estavam aqui.' : `Resultados adicionados: ${count}.`,
     importFailedTitle: 'Backup não importado',
     importFailedMessage: 'Escolha um arquivo .json exportado pelo Hero Timer.',
+    about: 'Sobre',
+    privacyPolicy: 'Política de privacidade',
+    termsOfUse: 'Termos de uso',
+    linkFailedTitle: 'Página não aberta',
+    linkFailedMessage: 'Não foi possível abrir o navegador. Tente de novo.',
   },
 };
