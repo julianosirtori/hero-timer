@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Hero } from '@/data/heroes';
 import { renderLoads } from '@/domain/loads';
 import { useColors } from '@/hooks/useColors';
+import { useStrings } from '@/hooks/useStrings';
+import { translateWorkoutText } from '@/i18n/workoutText';
 import { useAppState } from '@/state/store';
 
 type MovementListProps = {
@@ -17,6 +19,9 @@ type MovementListProps = {
 export function MovementList({ hero, color, doneIndexes = [], onToggle }: MovementListProps) {
   const colors = useColors();
   const weightUnit = useAppState((state) => state.settings.weightUnit);
+  const strings = useStrings();
+  const render = (text: string) =>
+    renderLoads(translateWorkoutText(text, strings.language), weightUnit, strings.heroes.inches);
   const textColor = color ?? colors.text;
   return (
     <View style={styles.container}>
@@ -32,7 +37,7 @@ export function MovementList({ hero, color, doneIndexes = [], onToggle }: Moveme
               isDone && styles.done,
             ]}
           >
-            {renderLoads(text, weightUnit)}
+            {render(text)}
           </Text>
         );
         // Movements repeat within a workout and never reorder, so the index is the only stable key.
@@ -55,9 +60,7 @@ export function MovementList({ hero, color, doneIndexes = [], onToggle }: Moveme
         );
       })}
       {hero.note ? (
-        <Text style={[styles.note, { color: textColor }]}>
-          {renderLoads(hero.note, weightUnit)}
-        </Text>
+        <Text style={[styles.note, { color: textColor }]}>{render(hero.note)}</Text>
       ) : null}
     </View>
   );

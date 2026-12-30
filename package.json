@@ -46,7 +46,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/domain.test.ts",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "private": true,
   "description": "Workout timer with every CrossFit Hero WOD and personal records",

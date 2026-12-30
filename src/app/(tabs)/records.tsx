@@ -13,7 +13,7 @@ import { formatIsoDate } from '@/domain/dates';
 import { formatScore } from '@/domain/format';
 import { compareByMostRecent, findRecord, groupByHero, type Result } from '@/domain/results';
 import { createThemedStyles } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 import { useAppState } from '@/state/store';
 
 type HeroRecord = { hero: Hero; record: Result };
@@ -32,6 +32,7 @@ const openHero = (id: string) => router.push({ pathname: '/hero/[id]', params: {
 
 export default function RecordsScreen() {
   const styles = useStyles();
+  const strings = useStrings();
   const results = useAppState((state) => state.results);
   const heroRecords = useMemo(() => getHeroRecords(results), [results]);
 
@@ -54,7 +55,7 @@ export default function RecordsScreen() {
               heroId={hero.id}
               name={hero.name}
               description={strings.common.dateAndLevel(formatIsoDate(record.date), record.rx)}
-              score={formatScore(record, hero.scoreType)}
+              score={formatScore(record, hero.scoreType, strings)}
               onPress={openHero}
             />
           ))}

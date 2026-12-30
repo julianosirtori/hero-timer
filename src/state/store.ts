@@ -5,6 +5,7 @@ import type { AccentName, ThemeMode } from '@/constants/theme';
 import type { WeightUnit } from '@/domain/loads';
 import { isResult, type Result } from '@/domain/results';
 import type { TimerConfig, TimerConfigByMode, TimerMode } from '@/domain/timer';
+import type { Language } from '@/i18n/translations';
 
 const STORAGE_KEY = 'hero-timer/v1';
 
@@ -15,6 +16,7 @@ export type Settings = {
   countdownSeconds: number;
   theme: ThemeMode;
   accent: AccentName;
+  language: Language;
 };
 
 type PersistedState = {
@@ -38,6 +40,7 @@ let state: AppState = {
     countdownSeconds: 10,
     theme: 'dark',
     accent: 'yellow',
+    language: 'pt-BR',
   },
   timerConfigs: {
     forTime: { mode: 'forTime', timeCap: null },

@@ -11,18 +11,18 @@ import { SCREEN_PADDING } from '@/constants/theme';
 import { formatDuration } from '@/domain/format';
 import { getTotalDuration, TIMER_MODES } from '@/domain/timer';
 import { useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 import { saveTimerConfig, selectTimerMode, useAppState } from '@/state/store';
 
 const MAX_CLOCK_FONT_SIZE = 150;
 
-const modeOptions = TIMER_MODES.map((mode) => ({
-  value: mode,
-  label: strings.timer.modes[mode],
-}));
-
 export default function TimerScreen() {
   const colors = useColors();
+  const strings = useStrings();
+  const modeOptions = TIMER_MODES.map((mode) => ({
+    value: mode,
+    label: strings.timer.modes[mode],
+  }));
   const selectedMode = useAppState((state) => state.selectedMode);
   const config = useAppState((state) => state.timerConfigs[state.selectedMode]);
   const { width, height } = useWindowDimensions();

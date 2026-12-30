@@ -7,27 +7,24 @@ import { SectionTitle } from '@/components/SectionTitle';
 import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
 import { Stepper } from '@/components/Stepper';
 import { TabScrollView } from '@/components/TabScrollView';
-import { ACCENTS, type AccentName, type ThemeMode } from '@/constants/theme';
-import type { WeightUnit } from '@/domain/loads';
+import { ACCENTS, type AccentName } from '@/constants/theme';
 import { createThemedStyles, useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
+import type { Language, Strings } from '@/i18n/translations';
 import { exportBackup, pickBackup } from '@/services/backup';
 import { showDialog } from '@/state/dialog';
 import { getAppState, mergeBackup, updateSettings, useAppState } from '@/state/store';
 
-const labels = strings.settings;
+type Labels = Strings['settings'];
+
 const DOCS_URL = 'https://github.com/julianosirtori/hero-timer/blob/main';
-const themeOptions: SegmentOption<ThemeMode>[] = [
-  { value: 'dark', label: labels.themes.dark },
-  { value: 'light', label: labels.themes.light },
+const languageOptions: SegmentOption<Language>[] = [
+  { value: 'pt-BR', label: 'Português' },
+  { value: 'en', label: 'English' },
 ];
 const accentNames = Object.keys(ACCENTS) as AccentName[];
-const unitOptions: SegmentOption<WeightUnit>[] = [
-  { value: 'kg', label: labels.kilograms },
-  { value: 'lb', label: labels.pounds },
-];
 
-async function handleExport() {
+async function handleExport(labels: Labels) {
   try {
     const { results, favoriteIds } = getAppState();
     await exportBackup({ results, favoriteIds });
@@ -36,7 +33,7 @@ async function handleExport() {
   }
 }
 
-async function handleImport() {
+async function handleImport(labels: Labels) {
   try {
     const backup = await pickBackup();
     if (!backup) return;
@@ -47,7 +44,7 @@ async function handleImport() {
   }
 }
 
-async function openDocument(fileName: string) {
+async function openDocument(fileName: string, labels: Labels) {
   try {
     await Linking.openURL(`${DOCS_URL}/${fileName}`);
   } catch {
@@ -57,6 +54,8 @@ async function openDocument(fileName: string) {
 
 export default function SettingsScreen() {
   const styles = useStyles();
+  const strings = useStrings();
+  const labels = strings.settings;
   const settings = useAppState((state) => state.settings);
 
   return (
@@ -64,9 +63,21 @@ export default function SettingsScreen() {
       <ScreenTitle>{strings.tabs.settings}</ScreenTitle>
 
       <View style={styles.section}>
+        <SectionTitle>{labels.language}</SectionTitle>
+        <SegmentedControl
+          options={languageOptions}
+          value={settings.language}
+          onChange={(language) => updateSettings({ language })}
+        />
+      </View>
+
+      <View style={styles.section}>
         <SectionTitle>{labels.theme}</SectionTitle>
         <SegmentedControl
-          options={themeOptions}
+          options={[
+            { value: 'dark', label: labels.themes.dark },
+            { value: 'light', label: labels.themes.light },
+          ]}
           value={settings.theme}
           onChange={(theme) => updateSettings({ theme })}
         />
@@ -87,7 +98,10 @@ export default function SettingsScreen() {
       <View style={styles.section}>
         <SectionTitle>{labels.loads}</SectionTitle>
         <SegmentedControl
-          options={unitOptions}
+          options={[
+            { value: 'kg', label: labels.kilograms },
+            { value: 'lb', label: labels.pounds },
+          ]}
           value={settings.weightUnit}
           onChange={(weightUnit) => updateSettings({ weightUnit })}
         />
@@ -123,8 +137,16 @@ export default function SettingsScreen() {
       <View style={styles.section}>
         <SectionTitle>{labels.backup}</SectionTitle>
         <Text style={styles.description}>{labels.backupDescription}</Text>
-        <Button variant="secondary" label={labels.exportBackup} onPress={handleExport} />
-        <Button variant="secondary" label={labels.importBackup} onPress={handleImport} />
+        <Button
+          variant="secondary"
+          label={labels.exportBackup}
+          onPress={() => handleExport(labels)}
+        />
+        <Button
+          variant="secondary"
+          label={labels.importBackup}
+          onPress={() => handleImport(labels)}
+        />
       </View>
 
       <View style={styles.section}>
@@ -132,12 +154,12 @@ export default function SettingsScreen() {
         <Button
           variant="secondary"
           label={labels.privacyPolicy}
-          onPress={() => openDocument('PRIVACY.md')}
+          onPress={() => openDocument('PRIVACY.md', labels)}
         />
         <Button
           variant="secondary"
           label={labels.termsOfUse}
-          onPress={() => openDocument('TERMS.md')}
+          onPress={() => openDocument('TERMS.md', labels)}
         />
       </View>
     </TabScrollView>

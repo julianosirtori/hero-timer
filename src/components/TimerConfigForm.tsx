@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { formatDuration } from '@/domain/format';
 import type { TimerConfig } from '@/domain/timer';
 import { createThemedStyles } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 
 import { Stepper } from './Stepper';
 
@@ -23,6 +23,7 @@ export function TimerConfigForm(props: TimerConfigFormProps) {
 }
 
 function TimerFields({ config, onChange }: TimerConfigFormProps) {
+  const strings = useStrings();
   switch (config.mode) {
     case 'forTime':
       return (
@@ -99,6 +100,7 @@ function TimerFields({ config, onChange }: TimerConfigFormProps) {
 }
 
 function RoundsStepper({ value, onChange }: { value: number; onChange: (rounds: number) => void }) {
+  const strings = useStrings();
   return (
     <Stepper
       label={strings.timer.rounds}

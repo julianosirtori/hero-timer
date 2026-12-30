@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 import { createThemedStyles, useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 
 type StepperProps = {
   label: string;
@@ -25,6 +25,7 @@ export function Stepper({
   onChange,
 }: StepperProps) {
   const styles = useStyles();
+  const strings = useStrings();
   const changeBy = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
   const displayValue = formatValue(value);
   return (

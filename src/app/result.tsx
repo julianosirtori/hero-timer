@@ -4,28 +4,26 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { EmptyState } from '@/components/EmptyState';
+import { HeroNotFound } from '@/components/HeroNotFound';
 import { ScoreFields } from '@/components/ScoreFields';
-import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { centeredContent, fonts, SCREEN_PADDING } from '@/constants/theme';
 import { findHero, type Hero } from '@/data/heroes';
 import type { Level } from '@/data/scaling';
 import { maskDisplayDate } from '@/domain/dates';
-import { createFormValues, validateResultForm, type ResultFormValues } from '@/domain/resultForm';
+import {
+  createFormValues,
+  validateResultForm,
+  type ResultFormError,
+  type ResultFormValues,
+} from '@/domain/resultForm';
 import { findRecord, type Result } from '@/domain/results';
 import { createThemedStyles, useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 import { showDialog } from '@/state/dialog';
 import { deleteResult, getAppState, saveResult } from '@/state/store';
 
 const HEADER_HEIGHT = 44;
-
-const levelOptions: SegmentOption<'rx' | 'scaled'>[] = [
-  { value: 'rx', label: strings.common.rx },
-  { value: 'scaled', label: strings.common.scaled },
-];
-
-const labels = strings.results;
 
 const createResultId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -51,13 +49,7 @@ export default function ResultScreen() {
     notes,
   } = useLocalSearchParams<ResultScreenParams>();
   const hero = findHero(heroId);
-  if (!hero) {
-    return (
-      <EmptyState title={strings.heroes.notFoundTitle}>
-        <Button label={strings.heroes.browse} onPress={() => router.navigate('/heroes')} />
-      </EmptyState>
-    );
-  }
+  if (!hero) return <HeroNotFound />;
   const initialResult = {
     time: parseAmount(time),
     rounds: parseAmount(rounds),
@@ -77,10 +69,12 @@ type ResultFormProps = {
 function ResultForm({ hero, resultId, initialResult }: ResultFormProps) {
   const colors = useColors();
   const styles = useStyles();
+  const strings = useStrings();
+  const labels = strings.results;
   const insets = useSafeAreaInsets();
   const [existingResult] = useState(() => getAppState().results.find(({ id }) => id === resultId));
   const [values, setValues] = useState(() => createFormValues(existingResult ?? initialResult));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ResultFormError | null>(null);
 
   const updateValues = (changes: Partial<ResultFormValues>) =>
     setValues((current) => ({ ...current, ...changes }));
@@ -145,7 +139,10 @@ function ResultForm({ hero, resultId, initialResult }: ResultFormProps) {
 
         <ScoreFields scoreType={hero.scoreType} values={values} onChange={updateValues} />
         <SegmentedControl
-          options={levelOptions}
+          options={[
+            { value: 'rx', label: strings.common.rx },
+            { value: 'scaled', label: strings.common.scaled },
+          ]}
           value={values.rx ? 'rx' : 'scaled'}
           onChange={(level) => updateValues({ rx: level === 'rx' })}
         />
@@ -175,7 +172,7 @@ function ResultForm({ hero, resultId, initialResult }: ResultFormProps) {
 
         {error ? (
           <Text accessibilityRole="alert" style={styles.error}>
-            {error}
+            {error === 'missingScore' ? labels.missingScore[hero.scoreType] : labels[error]}
           </Text>
         ) : null}
         <Button label={labels.save} onPress={handleSave} />

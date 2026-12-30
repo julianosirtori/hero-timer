@@ -2,7 +2,7 @@ import { Modal, Text, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 import { createThemedStyles } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 import { dismissDialog, useDialog } from '@/state/dialog';
 
 import { Button } from './Button';
@@ -10,6 +10,7 @@ import { Button } from './Button';
 /** Renders the dialogs opened with `showDialog`. `Alert` is not available on the web. */
 export function DialogHost() {
   const styles = useStyles();
+  const strings = useStrings();
   const dialog = useDialog();
   if (!dialog) return null;
 

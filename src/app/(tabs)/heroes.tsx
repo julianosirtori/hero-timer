@@ -4,38 +4,30 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/EmptyState';
-import {
-  hasActiveFilters,
-  HeroFilterSheet,
-  matchesFilters,
-  NO_FILTERS,
-} from '@/components/HeroFilterSheet';
+import { HeroFilterSheet } from '@/components/HeroFilterSheet';
 import { HeroListItem } from '@/components/HeroListItem';
 import { IconButton } from '@/components/IconButton';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { SearchField } from '@/components/SearchField';
-import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { centeredContent, SCREEN_PADDING } from '@/constants/theme';
+import { hasActiveFilters, matchesFilters, NO_FILTERS } from '@/data/heroFilters';
 import { getFormatLabel, HEROES, searchHeroes, type Hero } from '@/data/heroes';
 import { formatScore } from '@/domain/format';
 import { findRecord, groupByHero } from '@/domain/results';
 import { useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 import { useAppState } from '@/state/store';
 
 type HeroFilter = 'all' | 'done' | 'todo' | 'favorites';
 
-const { filters, empty } = strings.heroes;
-const filterOptions: SegmentOption<HeroFilter>[] = [
-  { value: 'all', label: filters.all },
-  { value: 'done', label: filters.done },
-  { value: 'todo', label: filters.todo },
-  { value: 'favorites', label: filters.favorites },
-];
+const HERO_FILTERS: HeroFilter[] = ['all', 'done', 'todo', 'favorites'];
 
 const openHero = (id: string) => router.push({ pathname: '/hero/[id]', params: { id } });
 
 export default function HeroesScreen() {
+  const strings = useStrings();
+  const { filters, empty } = strings.heroes;
   const insets = useSafeAreaInsets();
   const results = useAppState((state) => state.results);
   const favoriteIds = useAppState((state) => state.favoriteIds);
@@ -45,7 +37,7 @@ export default function HeroesScreen() {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const isFiltering = hasActiveFilters(heroFilters);
   const params = useLocalSearchParams<{ filter?: string }>();
-  const filter = filterOptions.find(({ value }) => value === params.filter)?.value ?? 'all';
+  const filter = HERO_FILTERS.find((value) => value === params.filter) ?? 'all';
 
   const resultsByHero = useMemo(() => groupByHero(results), [results]);
 
@@ -64,7 +56,7 @@ export default function HeroesScreen() {
 
   const getRecordLabel = ({ id, scoreType }: Hero) => {
     const record = findRecord(resultsByHero.get(id) ?? [], scoreType);
-    return record && formatScore(record, scoreType);
+    return record && formatScore(record, scoreType, strings);
   };
 
   const openRandomHero = () => {
@@ -105,7 +97,7 @@ export default function HeroesScreen() {
         </ScreenTitle>
         <SearchField value={query} onChange={setQuery} />
         <SegmentedControl
-          options={filterOptions}
+          options={HERO_FILTERS.map((value) => ({ value, label: filters[value] }))}
           value={filter}
           onChange={(value) => router.setParams({ filter: value })}
         />
@@ -121,7 +113,7 @@ export default function HeroesScreen() {
           <HeroListItem
             heroId={item.id}
             name={item.name}
-            description={getFormatLabel(item)}
+            description={getFormatLabel(item, strings)}
             score={getRecordLabel(item)}
             onPress={openHero}
           />

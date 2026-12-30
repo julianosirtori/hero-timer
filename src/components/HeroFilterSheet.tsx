@@ -1,48 +1,24 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { EQUIPMENT, getEquipment, type Equipment } from '@/data/equipment';
-import type { Hero } from '@/data/heroes';
-import type { ScoreType } from '@/domain/results';
+import { EQUIPMENT, type Equipment } from '@/data/equipment';
+import {
+  hasActiveFilters,
+  NO_FILTERS,
+  type FormatFilter,
+  type HeroFilters,
+  type TeamFilter,
+} from '@/data/heroFilters';
 import { createThemedStyles } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { SectionTitle } from './SectionTitle';
-import { SegmentedControl, type SegmentOption } from './SegmentedControl';
+import { SegmentedControl } from './SegmentedControl';
 import { Sheet } from './Sheet';
 
-type FormatFilter = 'all' | ScoreType;
-type TeamFilter = 'all' | 'solo' | 'team';
-
-export type HeroFilters = {
-  format: FormatFilter;
-  team: TeamFilter;
-  missingEquipment: Equipment[];
-};
-
-export const NO_FILTERS: HeroFilters = { format: 'all', team: 'all', missingEquipment: [] };
-
-export const hasActiveFilters = ({ format, team, missingEquipment }: HeroFilters) =>
-  format !== 'all' || team !== 'all' || missingEquipment.length > 0;
-
-export const matchesFilters = (hero: Hero, { format, team, missingEquipment }: HeroFilters) =>
-  (format === 'all' || hero.scoreType === format) &&
-  (team === 'all' || hero.isTeamWorkout === (team === 'team')) &&
-  !getEquipment(hero).some((equipment) => missingEquipment.includes(equipment));
-
-const labels = strings.heroes;
-const formatOptions: SegmentOption<FormatFilter>[] = [
-  { value: 'all', label: labels.formats.all },
-  { value: 'time', label: labels.formats.time },
-  { value: 'rounds', label: labels.formats.rounds },
-  { value: 'reps', label: labels.formats.reps },
-];
-const teamOptions: SegmentOption<TeamFilter>[] = [
-  { value: 'all', label: labels.teams.all },
-  { value: 'solo', label: labels.teams.solo },
-  { value: 'team', label: labels.teams.team },
-];
+const FORMATS: FormatFilter[] = ['all', 'time', 'rounds', 'reps'];
+const TEAMS: TeamFilter[] = ['all', 'solo', 'team'];
 
 type HeroFilterSheetProps = {
   filters: HeroFilters;
@@ -52,6 +28,7 @@ type HeroFilterSheetProps = {
 };
 
 export function HeroFilterSheet({ filters, resultCount, onChange, onClose }: HeroFilterSheetProps) {
+  const labels = useStrings().heroes;
   const themedStyles = useThemedStyles();
   const { missingEquipment } = filters;
 
@@ -98,7 +75,7 @@ export function HeroFilterSheet({ filters, resultCount, onChange, onClose }: Her
       <View style={styles.section}>
         <SectionTitle>{labels.formatFilter}</SectionTitle>
         <SegmentedControl
-          options={formatOptions}
+          options={FORMATS.map((value) => ({ value, label: labels.formats[value] }))}
           value={filters.format}
           onChange={(format) => onChange({ ...filters, format })}
         />
@@ -106,7 +83,7 @@ export function HeroFilterSheet({ filters, resultCount, onChange, onClose }: Her
       <View style={styles.section}>
         <SectionTitle>{labels.teamFilter}</SectionTitle>
         <SegmentedControl
-          options={teamOptions}
+          options={TEAMS.map((value) => ({ value, label: labels.teams[value] }))}
           value={filters.team}
           onChange={(team) => onChange({ ...filters, team })}
         />

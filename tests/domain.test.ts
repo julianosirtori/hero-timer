@@ -14,12 +14,14 @@ registerHooks({
   },
 });
 
-const { HEROES, searchHeroes } = await import('../src/data/heroes.ts');
+const { getFormatLabel, HEROES, searchHeroes } = await import('../src/data/heroes.ts');
 const { getEquipment } = await import('../src/data/equipment.ts');
 const { scaleHero } = await import('../src/data/scaling.ts');
 const { maskDisplayDate, parseDisplayDate } = await import('../src/domain/dates.ts');
 const { formatDuration, formatScore } = await import('../src/domain/format.ts');
 const { renderLoads } = await import('../src/domain/loads.ts');
+const { TRANSLATIONS } = await import('../src/i18n/translations.ts');
+const { translateWorkoutText } = await import('../src/i18n/workoutText.ts');
 const { createFormValues, validateResultForm } = await import('../src/domain/resultForm.ts');
 const { findRecord } = await import('../src/domain/results.ts');
 const { buildSegments, getCue, getTimerState, getTotalDuration } =
@@ -43,7 +45,7 @@ test('every hero workout is well formed', () => {
     assert.ok(movements.length > 0 && movements.every(({ text }) => text), name);
     for (const unit of ['kg', 'lb'] as const) {
       const rendered = [...movements.map(({ text }) => text), note ?? '']
-        .map((text) => renderLoads(text, unit))
+        .map((text) => renderLoads(text, unit, 'in'))
         .join(' ');
       assert.doesNotMatch(rendered, /[{}@]|NaN|undefined/, name);
     }
@@ -59,6 +61,8 @@ test('search matches names first, then movements', () => {
   assert.equal(searchHeroes(HEROES, 'MURPH')[0].name, 'Murph');
   assert.equal(searchHeroes(HEROES, 'rene')[0].name, 'René');
   assert.ok(searchHeroes(HEROES, 'rope climb').length > 20);
+  assert.ok(searchHeroes(HEROES, 'corrida 800').length > 20);
+  assert.ok(searchHeroes(HEROES, 'run 800').length > 20);
 });
 
 const getHero = (id: string) => HEROES.find((hero) => hero.id === id)!;
@@ -81,9 +85,13 @@ test('scaled versions are lighter, simpler and well formed', () => {
     scaleHero(getHero(id), level).movements.map(({ text }) => text);
   assert.equal(textOf('murph', 'intermediate')[1], '20 rounds:');
   assert.equal(scaleHero(getHero('dt'), 'beginner').targetRounds, 3);
+  assert.equal(
+    getFormatLabel(scaleHero(getHero('dt'), 'beginner'), TRANSLATIONS.en),
+    '3 rounds for time',
+  );
   assert.deepEqual(textOf('dt', 'intermediate')[0], '12 deadlifts {115}');
   assert.deepEqual(textOf('schmalls', 'beginner').slice(0, 4), [
-    'Corrida 400 m',
+    'Run 400 m',
     '1 round:',
     '50 burpees',
     '40 ring rows',
@@ -93,9 +101,31 @@ test('scaled versions are lighter, simpler and well formed', () => {
       const scaled = scaleHero(hero, level);
       assert.equal(scaled.movements.length, hero.movements.length + (hero.id === 'murph' ? 1 : 0));
       const rendered = [...scaled.movements.map(({ text }) => text), scaled.note ?? '']
-        .map((text) => renderLoads(text, 'kg'))
+        .map((text) => renderLoads(text, 'kg', 'in'))
         .join(' ');
       assert.doesNotMatch(rendered, /[{}@]|NaN|undefined|null|(^| )0 /, hero.name);
+    }
+  }
+});
+
+test('workouts are fully translated to Portuguese', () => {
+  const toPortuguese = (text: string) => translateWorkoutText(text, 'pt-BR');
+  assert.equal(toPortuguese('Run 1.5 miles'), 'Corrida 1,5 milha');
+  assert.equal(toPortuguese('Row 2,000 m'), 'Remo 2.000 m');
+  assert.equal(toPortuguese('8 KB swings {k1.5}'), '8 KB swings {k1.5}');
+  const englishWords =
+    /\b(the|with|and|or|of|for|to|from|at|each|every|right|left|run|row|rest|mile|miles|yards|swim|over|per|wear|until|knee push)(?![\wÀ-ÿ])/i;
+  for (const hero of HEROES) {
+    for (const level of ['rx', 'intermediate', 'beginner'] as const) {
+      const { movements, note } = scaleHero(hero, level);
+      for (const text of [...movements.map((movement) => movement.text), note ?? '']) {
+        // Hyphenated names such as toes-to-bar, ring rows and shuttle runs stay in English.
+        const withoutNames = toPortuguese(text).replace(
+          /\S+-\S+|ring rows?|shuttle runs?|burpees to target/gi,
+          '',
+        );
+        assert.doesNotMatch(withoutNames, englishWords, `${hero.name}: ${text}`);
+      }
     }
   }
 });
@@ -153,7 +183,7 @@ test('records prefer rx, then the best score, then the oldest result', () => {
   const fiveRounds = createResult({ id: 'five', rounds: 5, reps: 30 });
   const sixRounds = createResult({ id: 'six', rounds: 6, reps: 0 });
   assert.equal(findRecord([fiveRounds, sixRounds], 'rounds')?.id, 'six');
-  assert.equal(formatScore(fiveRounds, 'rounds'), '5 + 30');
+  assert.equal(formatScore(fiveRounds, 'rounds', TRANSLATIONS.en), '5 + 30');
 });
 
 test('dates reject impossible and future days', () => {

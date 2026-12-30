@@ -1,5 +1,3 @@
-import { strings } from '@/i18n/ptBR';
-
 import { formatIsoDate, parseDisplayDate, toIsoDate } from './dates';
 import type { Result, ResultScore, ScoreType } from './results';
 
@@ -17,7 +15,10 @@ export type ResultFormValues = {
 
 export type ResultFormOutput = ResultScore & Pick<Result, 'date' | 'notes' | 'rx'>;
 
-type ValidationResult = { ok: true; value: ResultFormOutput } | { ok: false; error: string };
+export type ResultFormError = 'invalidTime' | 'invalidDate' | 'missingScore';
+
+type ValidationResult =
+  { ok: true; value: ResultFormOutput } | { ok: false; error: ResultFormError };
 
 const toText = (value: number | undefined) => (value === undefined ? '' : String(value));
 
@@ -56,15 +57,14 @@ export function validateResultForm(
   // Without hours, "75 minutes" is a valid way to type 1:15:00.
   const hasInvalidTime =
     Number(values.seconds) > 59 || (values.hours !== '' && Number(values.minutes) > 59);
-  if (scoreType === 'time' && hasInvalidTime)
-    return { ok: false, error: strings.results.invalidTime };
+  if (scoreType === 'time' && hasInvalidTime) return { ok: false, error: 'invalidTime' };
 
   const score = parseScore(values, scoreType);
   const isEmptyScore = Object.values(score).every((amount) => amount === 0);
-  if (isEmptyScore) return { ok: false, error: strings.results.missingScore[scoreType] };
+  if (isEmptyScore) return { ok: false, error: 'missingScore' };
 
   const date = parseDisplayDate(values.date);
-  if (!date) return { ok: false, error: strings.results.invalidDate };
+  if (!date) return { ok: false, error: 'invalidDate' };
 
   return { ok: true, value: { ...score, date, notes: values.notes.trim(), rx: values.rx } };
 }

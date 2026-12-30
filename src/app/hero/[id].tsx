@@ -5,11 +5,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { EmptyState } from '@/components/EmptyState';
+import { HeroNotFound } from '@/components/HeroNotFound';
 import { IconButton } from '@/components/IconButton';
 import { MovementList } from '@/components/MovementList';
 import { SectionTitle } from '@/components/SectionTitle';
-import { SegmentedControl, type SegmentOption } from '@/components/SegmentedControl';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { centeredContent, fonts, SCREEN_PADDING } from '@/constants/theme';
 import { findHero, getFormatLabel, type Hero } from '@/data/heroes';
 import { scaleHero, type Level } from '@/data/scaling';
@@ -17,31 +17,22 @@ import { formatIsoDate } from '@/domain/dates';
 import { formatScore } from '@/domain/format';
 import { compareByMostRecent, findRecord, type Result } from '@/domain/results';
 import { createThemedStyles, useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 import { toggleFavorite, useAppState } from '@/state/store';
 
-const levelOptions: SegmentOption<Level>[] = [
-  { value: 'rx', label: strings.heroes.levels.rx },
-  { value: 'intermediate', label: strings.heroes.levels.intermediate },
-  { value: 'beginner', label: strings.heroes.levels.beginner },
-];
+const LEVELS: Level[] = ['rx', 'intermediate', 'beginner'];
 
 export default function HeroScreen() {
   const { id, newRecord } = useLocalSearchParams<{ id: string; newRecord?: string }>();
   const hero = findHero(id);
-  if (!hero) {
-    return (
-      <EmptyState title={strings.heroes.notFoundTitle}>
-        <Button label={strings.heroes.browse} onPress={() => router.navigate('/heroes')} />
-      </EmptyState>
-    );
-  }
+  if (!hero) return <HeroNotFound />;
   return <HeroDetails hero={hero} isNewRecord={newRecord === 'true'} />;
 }
 
 function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }) {
   const colors = useColors();
   const styles = useStyles();
+  const strings = useStrings();
   const insets = useSafeAreaInsets();
   const isFavorite = useAppState((state) => state.favoriteIds.includes(hero.id));
   const [level, setLevel] = useState<Level>('rx');
@@ -83,8 +74,12 @@ function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }
         {record ? <RecordCard hero={hero} record={record} isNewRecord={isNewRecord} /> : null}
 
         <View style={styles.workout}>
-          <SegmentedControl options={levelOptions} value={level} onChange={setLevel} />
-          <Text style={styles.format}>{getFormatLabel(scaledHero)}</Text>
+          <SegmentedControl
+            options={LEVELS.map((value) => ({ value, label: strings.heroes.levels[value] }))}
+            value={level}
+            onChange={setLevel}
+          />
+          <Text style={styles.format}>{getFormatLabel(scaledHero, strings)}</Text>
           <MovementList hero={scaledHero} />
           {level === 'rx' ? null : <Text style={styles.hint}>{strings.heroes.scaledHint}</Text>}
           {hero.hasLoads ? <Text style={styles.hint}>{strings.heroes.loadsHint}</Text> : null}
@@ -97,7 +92,7 @@ function HeroDetails({ hero, isNewRecord }: { hero: Hero; isNewRecord: boolean }
               <ResultRow
                 key={result.id}
                 result={result}
-                score={formatScore(result, hero.scoreType)}
+                score={formatScore(result, hero.scoreType, strings)}
                 onPress={() => openResultForm(result.id)}
               />
             ))}
@@ -127,12 +122,13 @@ type RecordCardProps = { hero: Hero; record: Result; isNewRecord: boolean };
 
 function RecordCard({ hero, record, isNewRecord }: RecordCardProps) {
   const styles = useStyles();
+  const strings = useStrings();
   return (
     <View accessible style={styles.recordCard}>
       <Text style={styles.recordTitle}>
         {isNewRecord ? strings.heroes.newRecord : strings.heroes.record}
       </Text>
-      <Text style={styles.recordScore}>{formatScore(record, hero.scoreType)}</Text>
+      <Text style={styles.recordScore}>{formatScore(record, hero.scoreType, strings)}</Text>
       <Text style={styles.recordDate}>
         {strings.common.dateAndLevel(formatIsoDate(record.date), record.rx)}
       </Text>
@@ -145,6 +141,7 @@ type ResultRowProps = { result: Result; score: string; onPress: () => void };
 function ResultRow({ result, score, onPress }: ResultRowProps) {
   const colors = useColors();
   const styles = useStyles();
+  const strings = useStrings();
   return (
     <Pressable
       accessibilityRole="button"

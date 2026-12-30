@@ -1,11 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useStrings } from '@/hooks/useStrings';
 import type { TimerStatus } from '@/hooks/useWorkoutTimer';
-import { strings } from '@/i18n/ptBR';
 
 import { Button } from './Button';
-
-const labels = strings.workout;
 
 type WorkoutControlsProps = {
   status: TimerStatus;
@@ -30,6 +28,7 @@ export function WorkoutControls({
   canMarkRound,
   ...props
 }: WorkoutControlsProps) {
+  const labels = useStrings().workout;
   return (
     <View style={[styles.container, isLandscape && styles.landscapeContainer]}>
       {canMarkRound ? (
@@ -55,6 +54,8 @@ type StatusActionsProps = Omit<
 >;
 
 function StatusActions({ status, canFinish, canSave, ...handlers }: StatusActionsProps) {
+  const strings = useStrings();
+  const labels = strings.workout;
   switch (status) {
     case 'idle':
       return (

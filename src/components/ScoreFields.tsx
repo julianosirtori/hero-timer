@@ -4,23 +4,26 @@ import { fonts } from '@/constants/theme';
 import type { ResultFormValues } from '@/domain/resultForm';
 import type { ScoreType } from '@/domain/results';
 import { createThemedStyles, useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 
 type ScoreFieldName = 'hours' | 'minutes' | 'seconds' | 'rounds' | 'reps';
-type ScoreField = { name: ScoreFieldName; label: string; maxLength: number };
+type ScoreField = {
+  name: ScoreFieldName;
+  labelKey: 'hours' | 'minutes' | 'seconds' | 'rounds' | 'extraReps' | 'totalReps';
+  maxLength: number;
+};
 
-const labels = strings.results;
 const fieldsByScoreType: Record<ScoreType, ScoreField[]> = {
   time: [
-    { name: 'hours', label: labels.hours, maxLength: 2 },
-    { name: 'minutes', label: labels.minutes, maxLength: 3 },
-    { name: 'seconds', label: labels.seconds, maxLength: 2 },
+    { name: 'hours', labelKey: 'hours', maxLength: 2 },
+    { name: 'minutes', labelKey: 'minutes', maxLength: 3 },
+    { name: 'seconds', labelKey: 'seconds', maxLength: 2 },
   ],
   rounds: [
-    { name: 'rounds', label: labels.rounds, maxLength: 3 },
-    { name: 'reps', label: labels.extraReps, maxLength: 5 },
+    { name: 'rounds', labelKey: 'rounds', maxLength: 3 },
+    { name: 'reps', labelKey: 'extraReps', maxLength: 5 },
   ],
-  reps: [{ name: 'reps', label: labels.totalReps, maxLength: 5 }],
+  reps: [{ name: 'reps', labelKey: 'totalReps', maxLength: 5 }],
 };
 
 type ScoreFieldsProps = {
@@ -32,13 +35,14 @@ type ScoreFieldsProps = {
 export function ScoreFields({ scoreType, values, onChange }: ScoreFieldsProps) {
   const colors = useColors();
   const styles = useStyles();
+  const labels = useStrings().results;
   return (
     <View style={styles.container}>
-      {fieldsByScoreType[scoreType].map(({ name, label, maxLength }) => (
+      {fieldsByScoreType[scoreType].map(({ name, labelKey, maxLength }) => (
         <View key={name} style={styles.field}>
-          <Text style={styles.label}>{label}</Text>
+          <Text style={styles.label}>{labels[labelKey]}</Text>
           <TextInput
-            accessibilityLabel={label}
+            accessibilityLabel={labels[labelKey]}
             keyboardType="number-pad"
             maxLength={maxLength}
             onChangeText={(text) => onChange({ [name]: text.replace(/\D/g, '') })}

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { centeredContent, SCREEN_PADDING } from '@/constants/theme';
 import { createThemedStyles } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 
 import { IconButton } from './IconButton';
 import { ScreenTitle } from './ScreenTitle';
@@ -13,6 +13,7 @@ type SheetProps = PropsWithChildren<{ title: string; footer?: ReactNode; onClose
 
 export function Sheet({ title, footer, onClose, children }: SheetProps) {
   const styles = useStyles();
+  const strings = useStrings();
   const insets = useSafeAreaInsets();
   return (
     <Modal

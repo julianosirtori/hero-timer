@@ -5,25 +5,24 @@ import { BackHandler, ScrollView, Text, TextInput, useWindowDimensions, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
-import { ClockDigits } from '@/components/ClockDigits';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { MovementList } from '@/components/MovementList';
 import { Sheet } from '@/components/Sheet';
+import { WorkoutClock } from '@/components/WorkoutClock';
 import { WorkoutControls } from '@/components/WorkoutControls';
 import { fonts, SCREEN_PADDING, type Colors } from '@/constants/theme';
 import { findHero, getFormatLabel, type Hero } from '@/data/heroes';
 import { scaleHero, type Level } from '@/data/scaling';
-import { formatDuration, formatTimerConfig } from '@/domain/format';
+import { formatTimerConfig } from '@/domain/format';
 import { TIMER_MODES, type TimerConfig, type TimerState } from '@/domain/timer';
 import { createThemedStyles, useColors } from '@/hooks/useColors';
 import { useKeepScreenAwake } from '@/hooks/useKeepScreenAwake';
+import { useMovementChecklist } from '@/hooks/useMovementChecklist';
+import { useStrings } from '@/hooks/useStrings';
 import { useWorkoutTimer, type TimerStatus } from '@/hooks/useWorkoutTimer';
-import { strings } from '@/i18n/ptBR';
 import { showDialog } from '@/state/dialog';
 import { useAppState } from '@/state/store';
-
-const labels = strings.workout;
 
 function parseTimerConfig(serializedConfig: string | undefined): TimerConfig | null {
   if (!serializedConfig) return null;
@@ -36,6 +35,7 @@ function parseTimerConfig(serializedConfig: string | undefined): TimerConfig | n
 }
 
 export default function WorkoutScreen() {
+  const labels = useStrings().workout;
   const params = useLocalSearchParams<{ heroId?: string; config?: string; level?: Level }>();
   const { heroId, level = 'rx' } = params;
   const hero = useMemo(() => {
@@ -61,6 +61,8 @@ type WorkoutTimerProps = { config: TimerConfig; hero?: Hero; level: Level };
 function WorkoutTimer({ config, hero, level }: WorkoutTimerProps) {
   const colors = useColors();
   const styles = useStyles();
+  const strings = useStrings();
+  const labels = strings.workout;
   useKeepScreenAwake();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -70,27 +72,17 @@ function WorkoutTimer({ config, hero, level }: WorkoutTimerProps) {
 
   const [notes, setNotes] = useState('');
   const [isEditingNotes, setIsEditingNotes] = useState(false);
-  const [doneIndexes, setDoneIndexes] = useState<number[]>([]);
+  const checklist = useMovementChecklist(hero);
   const hasNotes = notes.trim() !== '';
-
-  const toggleMovement = (index: number) =>
-    setDoneIndexes((done) =>
-      done.includes(index) ? done.filter((item) => item !== index) : [...done, index],
-    );
 
   const reset = () => {
     timer.reset();
-    setDoneIndexes([]);
+    checklist.clear();
   };
 
-  // Each round starts with a clean checklist, except for movements done only once, outside a block.
-  // shortcut: clears every block, track the current one if workouts with several blocks need it.
   const markRound = () => {
     timer.markRound();
-    const repeatsEverything = hero?.scoreType === 'rounds' || hero?.targetRounds != null;
-    setDoneIndexes((done) =>
-      repeatsEverything ? [] : done.filter((index) => !hero?.movements[index].isNested),
-    );
+    checklist.startNextRound();
   };
 
   const isInProgress = status === 'running' || status === 'paused';
@@ -107,7 +99,7 @@ function WorkoutTimer({ config, hero, level }: WorkoutTimerProps) {
       message: hasNotes ? labels.leaveMessage : labels.progressLost,
       confirmation: { label: labels.leaveConfirm, onConfirm: () => router.back() },
     });
-  }, [isInProgress, hasNotes]);
+  }, [isInProgress, hasNotes, labels]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -155,9 +147,9 @@ function WorkoutTimer({ config, hero, level }: WorkoutTimerProps) {
         },
       ]}
     >
-      <StatusBar
-        style={foreground === colors.white || foreground === '#F4F1EA' ? 'light' : 'dark'}
-      />
+      {background === colors.background ? null : (
+        <StatusBar style={foreground === colors.white ? 'light' : 'dark'} />
+      )}
       <View style={styles.header}>
         <IconButton
           icon="close"
@@ -166,7 +158,7 @@ function WorkoutTimer({ config, hero, level }: WorkoutTimerProps) {
           onPress={close}
         />
         <Text numberOfLines={1} style={[styles.title, { color: foreground }]}>
-          {hero?.name ?? formatTimerConfig(config)}
+          {hero?.name ?? formatTimerConfig(config, strings)}
         </Text>
         {hero ? (
           <IconButton
@@ -181,34 +173,29 @@ function WorkoutTimer({ config, hero, level }: WorkoutTimerProps) {
       </View>
 
       <View style={[styles.body, isLandscape && styles.landscapeBody]}>
-        <View style={[styles.clock, (isLandscape || !showMovements) && styles.expandedClock]}>
-          <Text accessibilityLiveRegion="polite" style={[styles.phase, { color: foreground }]}>
-            {getPhaseLabel(status, timerState, config)}
-          </Text>
-          <ClockDigits
-            value={getClockValue(status, timerState, config)}
-            maxWidth={clockColumnWidth - insets.left - insets.right - SCREEN_PADDING * 2}
-            maxFontSize={height * (isLandscape ? 0.42 : 0.3)}
-            color={foreground}
-          />
-          <Text style={[styles.rounds, { color: foreground }]}>
-            {hasTimedRounds && isInProgress && !isCountdown
-              ? labels.roundOf(timerState.round, config.rounds)
-              : getRoundMarksLabel(roundMarks, hero?.targetRounds ?? null)}
-          </Text>
-        </View>
+        <WorkoutClock
+          config={config}
+          status={status}
+          timerState={timerState}
+          roundMarks={roundMarks}
+          targetRounds={hero?.targetRounds ?? null}
+          maxWidth={clockColumnWidth - insets.left - insets.right - SCREEN_PADDING * 2}
+          maxFontSize={height * (isLandscape ? 0.42 : 0.3)}
+          color={foreground}
+          style={(isLandscape || !showMovements) && styles.expandedClock}
+        />
         {hero && showMovements ? (
           <ScrollView style={styles.movements} contentContainerStyle={styles.movementsContent}>
             <Text
               style={[styles.format, background !== colors.background && { color: foreground }]}
             >
-              {getFormatLabel(hero)}
+              {getFormatLabel(hero, strings)}
             </Text>
             <MovementList
               hero={hero}
               color={foreground}
-              doneIndexes={doneIndexes}
-              onToggle={toggleMovement}
+              doneIndexes={checklist.doneIndexes}
+              onToggle={checklist.toggle}
             />
           </ScrollView>
         ) : null}
@@ -268,44 +255,6 @@ function getPhaseColors(status: TimerStatus, { phase }: TimerState, colors: Colo
   return { background: colors.background, foreground: colors.text };
 }
 
-function getPhaseLabel(status: TimerStatus, { phase }: TimerState, config: TimerConfig): string {
-  // A blank line keeps the clock still when the label appears.
-  if (status === 'idle') return ' ';
-  if (status === 'paused') return labels.paused;
-  if (status === 'finished') return labels.finalTime;
-  if (phase === 'countdown') return labels.prepare;
-  if (config.mode !== 'interval') return ' ';
-  return phase === 'rest' ? labels.rest : labels.work;
-}
-
-function getClockValue(status: TimerStatus, timerState: TimerState, config: TimerConfig): string {
-  if (status === 'idle') return formatDuration(getInitialSeconds(config));
-  if (status === 'finished') return formatDuration(timerState.workMs / 1000);
-  if (timerState.phase === 'countdown') return String(timerState.displaySeconds);
-  return formatDuration(timerState.displaySeconds);
-}
-
-function getInitialSeconds(config: TimerConfig): number {
-  switch (config.mode) {
-    case 'forTime':
-      return 0;
-    case 'amrap':
-      return config.duration;
-    case 'emom':
-      return config.interval;
-    case 'interval':
-      return config.work;
-  }
-}
-
-function getRoundMarksLabel(roundMarks: number[], targetRounds: number | null): string {
-  const lastMark = roundMarks.at(-1);
-  // A blank line keeps the layout still when the first round is marked.
-  if (lastMark === undefined) return ' ';
-  const lastSplitMs = lastMark - (roundMarks.at(-2) ?? 0);
-  return labels.roundsMarked(roundMarks.length, targetRounds, formatDuration(lastSplitMs / 1000));
-}
-
 const useStyles = createThemedStyles((colors) => ({
   screen: { flex: 1 },
   // Lines the close icon up with the content edge, past the padding of its touch area.
@@ -314,10 +263,7 @@ const useStyles = createThemedStyles((colors) => ({
   title: { flex: 1, textAlign: 'center', fontFamily: fonts.semiBold, fontSize: 24 },
   body: { flex: 1 },
   landscapeBody: { flexDirection: 'row' },
-  clock: { alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
   expandedClock: { flex: 1 },
-  phase: { fontFamily: fonts.semiBold, fontSize: 28 },
-  rounds: { fontFamily: fonts.semiBold, fontSize: 24, textAlign: 'center' },
   movements: { flex: 1 },
   movementsContent: { gap: 6, paddingVertical: 8 },
   format: { color: colors.textMuted, fontFamily: fonts.semiBold, fontSize: 21 },

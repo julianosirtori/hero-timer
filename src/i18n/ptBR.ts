@@ -1,6 +1,8 @@
 import type { ScoreType } from '@/domain/results';
 import type { TimerMode } from '@/domain/timer';
 
+import type { Strings } from './en';
+
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const timerModes: Record<TimerMode, string> = {
@@ -16,8 +18,8 @@ const missingScore: Record<ScoreType, string> = {
   reps: 'Informe o total de repetições.',
 };
 
-/** Every user-facing string of the app, except the workout movements in `src/data`. */
-export const strings = {
+export const ptBR: Strings = {
+  language: 'pt-BR',
   common: {
     cancel: 'Cancelar',
     ok: 'OK',
@@ -91,8 +93,6 @@ export const strings = {
     intervals: (rounds: number, workMinutes: number, restMinutes: number) =>
       `${rounds}x ${workMinutes} min, descanso ${restMinutes} min`,
     withTeam: (format: string) => `${format}, em time`,
-    optionalVest: 'Opcional: colete {20}.',
-    requiredVest: 'Use colete {20}.',
     inches: 'pol',
     search: 'Buscar hero',
     searchPlaceholder: 'Nome ou movimento',
@@ -190,6 +190,7 @@ export const strings = {
     emptyMessage: 'Seu melhor resultado em cada hero aparece aqui.',
   },
   settings: {
+    language: 'Idioma',
     theme: 'Tema',
     themes: { dark: 'Escuro', light: 'Claro' },
     accents: { yellow: 'Amarelo', red: 'Vermelho', green: 'Verde', blue: 'Azul', purple: 'Roxo' },

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/components/IconButton';
 import { fonts } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 
 const TAB_BAR_HEIGHT = 62;
 
@@ -18,6 +18,7 @@ function createTabIcon(name: IconName) {
 
 export default function TabLayout() {
   const colors = useColors();
+  const strings = useStrings();
   const insets = useSafeAreaInsets();
   return (
     <Tabs

@@ -1,4 +1,4 @@
-import { strings } from '@/i18n/ptBR';
+import type { Strings } from '@/i18n/translations';
 
 import type { ResultScore, ScoreType } from './results';
 import type { TimerConfig } from './timer';
@@ -14,7 +14,7 @@ export function formatDuration(totalSeconds: number): string {
   return hours > 0 ? `${hours}:${padTwo(minutes)}:${seconds}` : `${minutes}:${seconds}`;
 }
 
-export function formatScore(score: ResultScore, scoreType: ScoreType): string {
+export function formatScore(score: ResultScore, scoreType: ScoreType, strings: Strings): string {
   const { time = 0, rounds = 0, reps = 0 } = score;
   switch (scoreType) {
     case 'time':
@@ -26,7 +26,7 @@ export function formatScore(score: ResultScore, scoreType: ScoreType): string {
   }
 }
 
-export function formatTimerConfig(config: TimerConfig): string {
+export function formatTimerConfig(config: TimerConfig, strings: Strings): string {
   const { modes, cappedForTime, emomMinutes, everyInterval, workAndRest } = strings.timer;
   switch (config.mode) {
     case 'forTime':

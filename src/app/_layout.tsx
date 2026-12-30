@@ -10,7 +10,7 @@ import { Appearance, Platform } from 'react-native';
 import { DialogHost } from '@/components/DialogHost';
 import { fonts } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
-import { strings } from '@/i18n/ptBR';
+import { useStrings } from '@/hooks/useStrings';
 import { loadAppState, useAppState } from '@/state/store';
 
 // Rejects when the splash screen is already hidden, which is harmless.
@@ -22,6 +22,7 @@ export default function RootLayout() {
     BarlowCondensed_600SemiBold,
     BarlowCondensed_700Bold,
   });
+  const strings = useStrings();
   const theme = useAppState((state) => state.settings.theme);
   const isStateLoaded = useAppState((state) => state.isLoaded);
   const isReady = isStateLoaded && (fontsLoaded || fontError !== null);
